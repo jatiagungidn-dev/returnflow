@@ -1,5 +1,5 @@
 // Change this value when the API is hosted somewhere other than localhost.
-export const BASE_URL = "http://localhost:3000";
+export const BASE_URL = "";
 
 export class ApiError extends Error {
   constructor(message, status, details = {}) {
