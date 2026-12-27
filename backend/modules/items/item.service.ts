@@ -1,5 +1,5 @@
 import { DatabaseError } from "pg";
-import { AppError, NotFoundError } from "../../errors/customErrors.js";
+import { ConflictError, NotFoundError } from "../../errors/customErrors.js";
 import { itemRepository } from "./item.repository.js";
 import type {
   CreateItemInput,
@@ -42,7 +42,7 @@ export const itemService = {
       return await itemRepository.createItem(input);
     } catch (err) {
       if (err instanceof DatabaseError && err.code === "23505") {
-        throw new AppError("Unique field cannot be duplicated", 409);
+        throw new ConflictError("Unique field cannot be duplicated");
       }
 
       throw err;
@@ -60,7 +60,7 @@ export const itemService = {
       return result;
     } catch (err) {
       if (err instanceof DatabaseError && err.code === "23505") {
-        throw new AppError("Unique field cannot be duplicated", 409);
+        throw new ConflictError("Unique field cannot be duplicated");
       }
 
       throw err;
@@ -78,9 +78,8 @@ export const itemService = {
       return data;
     } catch (err) {
       if (err instanceof DatabaseError && err.code === "23503") {
-        throw new AppError(
+        throw new ConflictError(
           "Cannot delete item because it is referenced by return items",
-          409,
         );
       }
       throw err;

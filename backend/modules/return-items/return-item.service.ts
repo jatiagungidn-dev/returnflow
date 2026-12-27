@@ -5,11 +5,7 @@ import type {
   CreateReturnItemInput,
   UpdateReturnItemInput,
 } from "./return-item.schema.js";
-import {
-  AppError,
-  ConflictError,
-  NotFoundError,
-} from "../../errors/customErrors.js";
+import { ConflictError, NotFoundError } from "../../errors/customErrors.js";
 import type { CreateReturnDocumentInput } from "../return-documents/return-document.schema.js";
 import { pool } from "../../config/db.js";
 
@@ -28,11 +24,8 @@ export const returnItemService = {
     return result;
   },
 
-  async getReturnItemByReturnDocument(id: string) {
-    const result =
-      await returnItemRepository.getReturnItemByReturnDocumentId(id);
-
-    return result;
+  async getReturnItemsByReturnDocument(id: string) {
+    return await returnItemRepository.getReturnItemsByReturnDocumentId(id);
   },
 
   async createReturnItem(input: CreateReturnItemInput) {
@@ -46,7 +39,7 @@ export const returnItemService = {
       }
 
       if (err instanceof DatabaseError && err.code === "23505") {
-        throw new AppError("Unique field cannot be duplicated", 409);
+        throw new ConflictError("Unique field cannot be duplicated");
       }
 
       throw err;
@@ -82,6 +75,15 @@ export const returnItemService = {
       return { document: returnDocument, items: insertedItems };
     } catch (err) {
       await client.query("ROLLBACK");
+
+      if (err instanceof DatabaseError && err.code === "23503") {
+        throw new NotFoundError("Invalid item id in bulk return items");
+      }
+
+      if (err instanceof DatabaseError && err.code === "23505") {
+        throw new ConflictError("Unique field cannot be duplicated");
+      }
+
       throw err;
     } finally {
       client.release();

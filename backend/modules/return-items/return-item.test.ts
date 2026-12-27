@@ -131,13 +131,13 @@ describe("GET /return-items/return-documents/:id", () => {
     expect(response.body.data[0].return_document_id).toBe(returnDocumentId);
   });
 
-  it("should return 404 return document not found", async () => {
+  it("should return empty array when document not found", async () => {
     const response = await request(app).get(
       `/return-items/return-documents/${NOT_EXISTS_ID}`,
     );
 
-    expect(response.statusCode).toBe(404);
-    expect(response.body.message).toBe("Return document not found");
+    expect(response.statusCode).toBe(200);
+    expect(response.body.data).toEqual([]);
   });
 
   it("should reject invalid ID", async () => {

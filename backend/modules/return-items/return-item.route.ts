@@ -12,7 +12,7 @@ import {
   deleteReturnItemById,
   getAllReturnItems,
   getReturnItemById,
-  getReturnItemByReturnDocument,
+  getReturnItemsByReturnDocument,
   updateReturnItemById,
 } from "./return-item.controller.js";
 
@@ -29,7 +29,7 @@ router.get(
 router.get(
   "/return-documents/:id",
   validate({ params: z.object({ id: z.uuid() }) }),
-  getReturnItemByReturnDocument,
+  getReturnItemsByReturnDocument,
 );
 
 router.post("/", validate({ body: createReturnItemSchema }), createReturnItem);

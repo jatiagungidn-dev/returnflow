@@ -56,7 +56,7 @@ export const returnItemRepository = {
     return result.rows[0] ?? null;
   },
 
-  async getReturnItemByReturnDocumentId(returnDocumentId: string) {
+  async getReturnItemsByReturnDocumentId(returnDocumentId: string) {
     const result = await pool.query(
       `
         SELECT

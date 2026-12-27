@@ -20,13 +20,13 @@ export const getReturnItemById: RequestHandler = async (req, res) => {
   res.status(200).json({ data: result });
 };
 
-export const getReturnItemByReturnDocument: RequestHandler = async (
+export const getReturnItemsByReturnDocument: RequestHandler = async (
   req,
   res,
 ) => {
   const id = req.validated?.params?.id as string;
 
-  const result = await returnItemService.getReturnItemByReturnDocument(id);
+  const result = await returnItemService.getReturnItemsByReturnDocument(id);
 
   res.status(200).json({ data: result });
 };

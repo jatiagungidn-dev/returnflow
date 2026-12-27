@@ -65,7 +65,7 @@ export function mountItems(root) {
     table.innerHTML =
       '<div class="loading-state"><span class="spinner"></span>Loading inventory…</div>';
     try {
-      const payload = await api.get("/items");
+      const payload = await api.get("/items?page=1&limit=100");
       records = Array.isArray(payload?.data) ? payload.data : [];
       updateStats();
       renderRows();

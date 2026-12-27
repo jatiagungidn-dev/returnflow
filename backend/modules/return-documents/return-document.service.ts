@@ -1,5 +1,5 @@
 import { DatabaseError } from "pg";
-import { AppError, NotFoundError } from "../../errors/customErrors.js";
+import { ConflictError, NotFoundError } from "../../errors/customErrors.js";
 import { returnDocumentRepository } from "./return-document.repository.js";
 import type {
   CreateReturnDocumentInput,
@@ -26,7 +26,7 @@ export const returnDocumentService = {
       return await returnDocumentRepository.createReturnDocument(input);
     } catch (err) {
       if (err instanceof DatabaseError && err.code === "23505") {
-        throw new AppError("Unique field cannot be duplicated", 409);
+        throw new ConflictError("Unique field cannot be duplicated");
       }
 
       throw err;
@@ -47,7 +47,7 @@ export const returnDocumentService = {
       return result;
     } catch (err) {
       if (err instanceof DatabaseError && err.code === "23505") {
-        throw new AppError("Unique field cannot be duplicated", 409);
+        throw new ConflictError("Unique field cannot be duplicated");
       }
 
       throw err;
@@ -66,9 +66,8 @@ export const returnDocumentService = {
       return result;
     } catch (err) {
       if (err instanceof DatabaseError && err.code === "23503") {
-        throw new AppError(
+        throw new ConflictError(
           "Cannot delete return document because it still contains return items",
-          409,
         );
       }
 
