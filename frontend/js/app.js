@@ -21,6 +21,7 @@ const views = {
 };
 
 let activeTab = "items";
+const instances = {};
 
 function switchTab(tab) {
   if (!views[tab]) return;
@@ -34,15 +35,21 @@ function switchTab(tab) {
   }
   document.querySelector("#page-title").textContent = views[tab].title;
   window.history.replaceState(null, "", `#${tab}`);
+
+  if (tab === "return-items") {
+    instances["return-items"]?.refresh?.();
+  }
 }
 
 document.querySelectorAll("[data-tab]").forEach((button) => {
   button.addEventListener("click", () => switchTab(button.dataset.tab));
 });
 
-views.items.mount(views.items.element);
-views.documents.mount(views.documents.element);
-views["return-items"].mount(views["return-items"].element);
+instances.items = views.items.mount(views.items.element);
+instances.documents = views.documents.mount(views.documents.element);
+instances["return-items"] = views["return-items"].mount(
+  views["return-items"].element,
+);
 
 const initialTab = window.location.hash.slice(1);
 if (views[initialTab]) switchTab(initialTab);

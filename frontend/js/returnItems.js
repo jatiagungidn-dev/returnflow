@@ -12,7 +12,7 @@ export function mountReturnItems(root) {
     <div class="stat-row" id="return-item-stats"><div class="stat-card"><div><div class="stat-label">Items on document</div><div class="stat-value">—</div></div><div class="stat-mark">⇄</div></div><div class="stat-card"><div><div class="stat-label">Expected units</div><div class="stat-value">—</div></div><div class="stat-mark">↗</div></div><div class="stat-card"><div><div class="stat-label">Units received</div><div class="stat-value">—</div></div><div class="stat-mark">✓</div></div></div>
     <div id="return-item-notice"></div>
     <section class="card form-card" id="return-item-form-card" hidden></section>
-    <section class="card"><div class="card-header"><div><div class="card-title">Document contents</div><div class="card-subtitle" id="return-item-count">Choose a return document to view its items.</div></div><div class="card-tools"><select class="filter-select document-select" id="return-document-select" aria-label="Select a return document"><option value="">Loading documents…</option></select><button class="btn btn-primary btn-small" id="add-return-item" type="button" disabled><span aria-hidden="true">＋</span> Add item</button></div></div><div class="table-wrap" id="return-items-table"><div class="empty-state"><div class="empty-icon">⇄</div><strong>Select a return document</strong><p>Its associated items will appear here.</p></div></div></section>`;
+    <section class="card"><div class="card-header"><div><div class="card-title">Document contents</div><div class="card-subtitle" id="return-item-count">Choose a return document to view its items.</div></div><div class="card-tools"><select class="filter-select document-select" id="return-document-select" aria-label="Select a return document"><option value="">Loading documents…</option></select><button class="btn btn-primary btn-small" id="add-return-item" type="button" data-action="new" disabled><span aria-hidden="true">＋</span> Add item</button></div></div><div class="table-wrap" id="return-items-table"><div class="empty-state"><div class="empty-icon">⇄</div><strong>Select a return document</strong><p>Its associated items will appear here.</p></div></div></section>`;
 
   const notice = root.querySelector("#return-item-notice");
   const formCard = root.querySelector("#return-item-form-card");
@@ -91,11 +91,12 @@ export function mountReturnItems(root) {
   }
 
   async function loadReferences() {
+    const previousDocId = selectedDocumentId;
     documentSelect.innerHTML = '<option value="">Loading documents…</option>';
     try {
       const [documentPayload, itemPayload] = await Promise.all([
         api.get("/return-documents"),
-        api.get("/items"),
+        api.get("/items?page=1&limit=100"),
       ]);
       documents = Array.isArray(documentPayload?.data)
         ? documentPayload.data
@@ -104,7 +105,10 @@ export function mountReturnItems(root) {
       documentSelect.innerHTML = documents.length
         ? `<option value="">Select a return document…</option>${documents.map((doc) => `<option value="${escapeHTML(doc.id)}">${escapeHTML(doc.document_number)} — ${escapeHTML(doc.returned_from)}</option>`).join("")}`
         : '<option value="">No return documents available</option>';
+
       if (!documents.length) {
+        selectedDocumentId = "";
+        records = [];
         showNotice(
           notice,
           "Create a return document before adding return items.",
@@ -115,10 +119,20 @@ export function mountReturnItems(root) {
         const hashId = window.location.hash.startsWith("#return-items/")
           ? window.location.hash.split("/")[1]
           : "";
-        if (hashId && documents.some((doc) => doc.id === hashId)) {
-          selectedDocumentId = hashId;
-          documentSelect.value = hashId;
+        const targetId =
+          hashId && documents.some((doc) => doc.id === hashId)
+            ? hashId
+            : previousDocId && documents.some((doc) => doc.id === previousDocId)
+              ? previousDocId
+              : "";
+
+        selectedDocumentId = targetId;
+        documentSelect.value = targetId;
+
+        if (targetId) {
           await loadReturnItems();
+        } else {
+          records = [];
         }
       }
       renderRows();
@@ -224,4 +238,5 @@ export function mountReturnItems(root) {
   });
 
   loadReferences();
+  return { refresh: loadReferences };
 }

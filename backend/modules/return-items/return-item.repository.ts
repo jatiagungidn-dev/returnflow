@@ -18,9 +18,11 @@ export const returnItemRepository = {
             ri.good_qty,
             ri.damaged_qty,
             COALESCE(ri.good_qty, 0) + COALESCE(ri.damaged_qty, 0) AS total_qty,
+            i.sku,
             i.name,
             i.brand,
             i.model,
+            i.variant,
             rd.returned_from
         FROM return_items ri
         JOIN items i ON ri.item_id = i.id
@@ -41,9 +43,11 @@ export const returnItemRepository = {
             ri.good_qty,
             ri.damaged_qty,
             COALESCE(ri.good_qty, 0) + COALESCE(ri.damaged_qty, 0) AS total_qty,
+            i.sku,
             i.name,
             i.brand,
             i.model,
+            i.variant,
             rd.returned_from
         FROM return_items ri
         JOIN items i ON ri.item_id = i.id
@@ -67,9 +71,11 @@ export const returnItemRepository = {
             ri.good_qty,
             ri.damaged_qty,
             COALESCE(ri.good_qty, 0) + COALESCE(ri.damaged_qty, 0) AS total_qty,
+            i.sku,
             i.name,
             i.brand,
-            i.model
+            i.model,
+            i.variant
         FROM return_items ri
         JOIN items i ON ri.item_id = i.id
         WHERE ri.return_document_id = $1
