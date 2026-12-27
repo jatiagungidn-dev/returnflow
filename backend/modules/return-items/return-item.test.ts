@@ -245,6 +245,171 @@ describe("POST /return-items", () => {
   });
 });
 
+describe("POST /return-items/bulk", () => {
+  const createSecondItemInput = {
+    sku: "GP-002",
+    name: "Kampas Rem",
+    brand: "Yamaha",
+    model: "Vixion",
+    variant: "Depan",
+  };
+
+  async function createSecondItemId() {
+    const response = await request(app)
+      .post("/items")
+      .send(createSecondItemInput);
+
+    expect(response.statusCode).toBe(201);
+    return response.body.data.id;
+  }
+
+  it("should create a return document and multiple return items atomically", async () => {
+    const itemId1 = await createItemId();
+    const itemId2 = await createSecondItemId();
+
+    const response = await request(app)
+      .post("/return-items/bulk")
+      .send({
+        document: {
+          document_number: "BULK-001",
+          notes: "Bulk return test",
+          returned_from: "Maju Jaya Motor",
+          received_date: "2026-12-27",
+          status: "PENDING",
+        },
+        items: [
+          {
+            item_id: itemId1,
+            expected_qty: 10,
+            good_qty: 9,
+            damaged_qty: 1,
+          },
+          {
+            item_id: itemId2,
+            expected_qty: 5,
+            good_qty: 5,
+            damaged_qty: 0,
+          },
+        ],
+      });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.body.data.document.document_number).toBe("BULK-001");
+    expect(response.body.data.items).toHaveLength(2);
+
+    const docResult = await pool.query(
+      "SELECT id FROM return_documents WHERE document_number = $1",
+      ["BULK-001"],
+    );
+    expect(docResult.rowCount).toBe(1);
+
+    const itemsResult = await pool.query(
+      "SELECT id FROM return_items WHERE return_document_id = $1",
+      [response.body.data.document.id],
+    );
+    expect(itemsResult.rowCount).toBe(2);
+  });
+
+  it("should rollback document and items when one item has an invalid item_id", async () => {
+    const itemId1 = await createItemId();
+
+    const response = await request(app)
+      .post("/return-items/bulk")
+      .send({
+        document: {
+          document_number: "BULK-ROLLBACK-001",
+          notes: "Should rollback",
+          returned_from: "Maju Jaya Motor",
+          received_date: "2026-12-27",
+          status: "PENDING",
+        },
+        items: [
+          {
+            item_id: itemId1,
+            expected_qty: 10,
+            good_qty: 10,
+            damaged_qty: 0,
+          },
+          {
+            item_id: NOT_EXISTS_ID,
+            expected_qty: 5,
+            good_qty: 5,
+            damaged_qty: 0,
+          },
+        ],
+      });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.body.message).toBe("Invalid item id in bulk return items");
+
+    const docResult = await pool.query(
+      "SELECT id FROM return_documents WHERE document_number = $1",
+      ["BULK-ROLLBACK-001"],
+    );
+    expect(docResult.rowCount).toBe(0);
+
+    const itemsResult = await pool.query("SELECT id FROM return_items");
+    expect(itemsResult.rowCount).toBe(0);
+  });
+
+  it("should rollback when duplicate item_id is provided in the same bulk request", async () => {
+    const itemId1 = await createItemId();
+
+    const response = await request(app)
+      .post("/return-items/bulk")
+      .send({
+        document: {
+          document_number: "BULK-DUP-001",
+          notes: "Duplicate item in same document",
+          returned_from: "Maju Jaya Motor",
+          received_date: "2026-12-27",
+          status: "PENDING",
+        },
+        items: [
+          {
+            item_id: itemId1,
+            expected_qty: 5,
+            good_qty: 5,
+            damaged_qty: 0,
+          },
+          {
+            item_id: itemId1,
+            expected_qty: 3,
+            good_qty: 3,
+            damaged_qty: 0,
+          },
+        ],
+      });
+
+    expect(response.statusCode).toBe(409);
+    expect(response.body.message).toBe("Unique field cannot be duplicated");
+
+    const docResult = await pool.query(
+      "SELECT id FROM return_documents WHERE document_number = $1",
+      ["BULK-DUP-001"],
+    );
+    expect(docResult.rowCount).toBe(0);
+  });
+
+  it("should reject empty items array", async () => {
+    const response = await request(app)
+      .post("/return-items/bulk")
+      .send({
+        document: {
+          document_number: "BULK-EMPTY-001",
+          notes: "No items",
+          returned_from: "Maju Jaya Motor",
+          received_date: "2026-12-27",
+          status: "PENDING",
+        },
+        items: [],
+      });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body.message).toBe("Invalid request body data");
+  });
+});
+
 describe("PATCH /return-items/:id", () => {
   it("should return updated return item successfully", async () => {
     const id = await createReturnItemTest();
