@@ -706,6 +706,388 @@ button {
   color: var(--muted);
   font-size: 10px;
 }
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  margin: 48px auto;
+  padding: 32px 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+#auth-title {
+  font:
+    700 22px/1.25 "Manrope",
+    sans-serif;
+  letter-spacing: -0.6px;
+  margin: 0 0 20px;
+  color: var(--ink);
+  text-align: center;
+}
+.error-text {
+  background: var(--red-pale);
+  color: #994743;
+  border: 1px solid #f1d9d6;
+  border-radius: 7px;
+  padding: 10px 12px;
+  margin: 0 0 16px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+#auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#auth-form > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#auth-form label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #69756f;
+}
+#auth-form input {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid #e4e9e6;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  outline: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+#auth-form input::placeholder {
+  color: #b0b9b4;
+}
+#auth-form input:focus {
+  border-color: #8db9a5;
+  box-shadow: 0 0 0 3px rgba(46, 128, 105, 0.08);
+}
+#auth-submit-btn {
+  margin-top: 6px;
+  min-height: 42px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--green);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 3px 8px rgba(46, 128, 105, 0.15);
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+#auth-submit-btn:hover:not(:disabled) {
+  background: var(--green-dark);
+}
+#auth-submit-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+#auth-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.auth-switch {
+  margin: 20px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+#auth-toggle-btn {
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font-weight: 600;
+  padding: 0 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#auth-toggle-btn:hover {
+  color: var(--green-dark);
+}
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#user-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+#logout-btn {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid #f0d9d7;
+  background: #fff;
+  color: var(--red);
+  font-size: 11px;
+  font-weight: 600;
+  transition: background 0.15s ease;
+}
+#logout-btn:hover {
+  background: var(--red-pale);
+}
+/* === Dark Mode Variables === */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #eef2f0;
+  --ink-soft: #cfd8d4;
+  --muted: #93a09b;
+  --line: #2a3330;
+  --surface: #181f1d;
+  --canvas: #111614;
+  --green-pale: #1b3129;
+  --amber-pale: #332714;
+  --red-pale: #361d1c;
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+/* === Dark Mode Overrides for Hardcoded Surfaces === */
+:root[data-theme="dark"] .sidebar,
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .btn-secondary,
+:root[data-theme="dark"] .btn-danger,
+:root[data-theme="dark"] .btn-icon,
+:root[data-theme="dark"] .field-control,
+:root[data-theme="dark"] .filter-select,
+:root[data-theme="dark"] .search-input,
+:root[data-theme="dark"] .quantity-input,
+:root[data-theme="dark"] #auth-form input,
+:root[data-theme="dark"] #logout-btn {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .topbar {
+  background: rgba(24, 31, 29, 0.88);
+}
+
+:root[data-theme="dark"] .sidebar-note,
+:root[data-theme="dark"] .data-table th,
+:root[data-theme="dark"] .form-actions {
+  background: #141a18;
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .data-table td {
+  border-top-color: var(--line);
+  color: var(--ink-soft);
+}
+
+:root[data-theme="dark"] .data-table tbody tr:hover,
+:root[data-theme="dark"] .nav-link:hover,
+:root[data-theme="dark"] .btn-secondary:hover,
+:root[data-theme="dark"] .btn-icon:hover {
+  background: #202926;
+}
+
+:root[data-theme="dark"] .card-header,
+:root[data-theme="dark"] .page-footer {
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .sku-tag,
+:root[data-theme="dark"] .empty-icon,
+:root[data-theme="dark"] .avatar {
+  background: #202926;
+  color: var(--ink-soft);
+}
+
+:root[data-theme="dark"] .nav-link {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .nav-link.is-active {
+  color: #79d1b0;
+  background: var(--green-pale);
+}
+
+:root[data-theme="dark"] .notice-error,
+:root[data-theme="dark"] .error-text {
+  color: #f09590;
+  border-color: #592a28;
+}
+
+:root[data-theme="dark"] .notice-success {
+  background: #172e25;
+  color: #79d1b0;
+  border-color: #244a3c;
+}
+
+:root[data-theme="dark"] .theme-toggle {
+  font-size: 14px;
+}
+
+/* === Auth Card & Form === */
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  margin: 48px auto;
+  padding: 32px 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+#auth-title {
+  font:
+    700 22px/1.25 "Manrope",
+    sans-serif;
+  letter-spacing: -0.6px;
+  margin: 0 0 20px;
+  color: var(--ink);
+  text-align: center;
+}
+
+.error-text {
+  background: var(--red-pale);
+  color: #994743;
+  border: 1px solid #f1d9d6;
+  border-radius: 7px;
+  padding: 10px 12px;
+  margin: 0 0 16px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+#auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+#auth-form > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#auth-form label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+#auth-form input {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  outline: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+#auth-form input:focus {
+  border-color: #8db9a5;
+  box-shadow: 0 0 0 3px rgba(46, 128, 105, 0.12);
+}
+
+#auth-submit-btn {
+  margin-top: 6px;
+  min-height: 42px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--green);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 3px 8px rgba(46, 128, 105, 0.15);
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+
+#auth-submit-btn:hover:not(:disabled) {
+  background: var(--green-dark);
+}
+
+#auth-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.auth-switch {
+  margin: 20px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+#auth-toggle-btn {
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font-weight: 600;
+  padding: 0 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* === Top Bar User Badge & Logout === */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+#user-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+#logout-btn {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid #f0d9d7;
+  background: var(--surface);
+  color: var(--red);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#logout-btn:hover {
+  background: var(--red-pale);
+}
+
+@media (max-width: 720px) {
+  .auth-card {
+    margin: 24px auto;
+    padding: 24px 20px;
+  }
+}
+
 @media (max-width: 1050px) {
   .sidebar {
     width: 220px;
@@ -848,6 +1230,10 @@ button {
   }
   .data-table {
     min-width: 680px;
+  }
+  .auth-card {
+    margin: 24px auto;
+    padding: 24px 20px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -14,6 +14,7 @@ export const auth = betterAuth({
   database: pool,
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
+  trustedOrigins: ["http://localhost:5173", env.BETTER_AUTH_URL],
   emailAndPassword: { enabled: true },
   user: {
     additionalFields: {

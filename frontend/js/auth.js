@@ -70,8 +70,13 @@ authForm.addEventListener("submit", async (e) => {
 });
 
 logoutBtn.addEventListener("click", async () => {
-  await authApi.signOut();
-  updateUIForUser(null);
+  try {
+    await authApi.signOut();
+  } catch (err) {
+    console.error("Sign out failed:", err);
+  } finally {
+    updateUIForUser(null);
+  }
 });
 
 // Cek session otomatis pas halaman pertama kali dibuka

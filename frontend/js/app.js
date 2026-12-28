@@ -54,3 +54,33 @@ instances["return-items"] = views["return-items"].mount(
 const initialTab = window.location.hash.slice(1);
 if (views[initialTab]) switchTab(initialTab);
 else switchTab(activeTab);
+
+// Theme toggle (light / dark)
+const themeToggle = document.getElementById("theme-toggle");
+const savedTheme = localStorage.getItem("theme");
+
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.setAttribute(
+    "data-theme",
+    isDark ? "dark" : "light",
+  );
+  if (themeToggle) {
+    themeToggle.textContent = isDark ? "☀️" : "🌙";
+    themeToggle.setAttribute(
+      "aria-label",
+      isDark ? "Switch to light mode" : "Switch to dark mode",
+    );
+  }
+}
+
+applyTheme(savedTheme || "light");
+
+themeToggle?.addEventListener("click", () => {
+  const next =
+    document.documentElement.getAttribute("data-theme") === "dark"
+      ? "light"
+      : "dark";
+  localStorage.setItem("theme", next);
+  applyTheme(next);
+});

@@ -79,7 +79,7 @@ async function request(path, options = {}) {
     });
   } catch (error) {
     throw new ApiError(
-      `Could not reach the API at ${BASE_URL}. Check that the backend is running and CORS is enabled if needed.`,
+      `Could not reach the API at ${API_BASE}. Check that the backend is running and CORS is enabled if needed.`,
       0,
       { cause: error },
     );
