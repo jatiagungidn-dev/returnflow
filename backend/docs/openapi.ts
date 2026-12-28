@@ -6,7 +6,10 @@ export const openApiSpec = {
     description:
       "RESTful API for return management, inventory reconciliation, and quantity verification.",
   },
-  servers: [{ url: "http://localhost:3000", description: "Local development" }],
+  servers: [
+    { url: "/", description: "Current host (Local / Vercel)" },
+    { url: "http://localhost:3000", description: "Local development" },
+  ],
   tags: [
     { name: "Auth", description: "Authentication via Better Auth" },
     { name: "Items", description: "Inventory master data" },
@@ -67,6 +70,15 @@ export const openApiSpec = {
             description: "Signed in successfully (sets session cookie)",
           },
           "401": { description: "Invalid credentials" },
+        },
+      },
+    },
+    "/api/auth/sign-out": {
+      post: {
+        tags: ["Auth"],
+        summary: "Sign out and clear current session",
+        responses: {
+          "200": { description: "Signed out successfully" },
         },
       },
     },
@@ -158,6 +170,7 @@ export const openApiSpec = {
           "200": { description: "Item deleted" },
           "403": { description: "Forbidden (ADMIN only)" },
           "404": { description: "Item not found" },
+          "409": { description: "Referenced by return items" },
         },
       },
     },
@@ -173,6 +186,58 @@ export const openApiSpec = {
         responses: {
           "201": { description: "Return document created" },
           "409": { description: "Duplicate document_number" },
+        },
+      },
+    },
+    "/return-documents/{id}": {
+      get: {
+        tags: ["Return Documents"],
+        summary: "Get return document by ID",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          "200": { description: "Return document details" },
+          "404": { description: "Return document not found" },
+        },
+      },
+      patch: {
+        tags: ["Return Documents"],
+        summary: "Update return document by ID",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          "200": { description: "Return document updated" },
+          "404": { description: "Return document not found" },
+        },
+      },
+      delete: {
+        tags: ["Return Documents"],
+        summary: "Delete return document by ID (ADMIN only)",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          "200": { description: "Return document deleted" },
+          "403": { description: "Forbidden (ADMIN only)" },
+          "404": { description: "Return document not found" },
+          "409": { description: "Still contains return items" },
         },
       },
     },
@@ -201,6 +266,74 @@ export const openApiSpec = {
           "201": { description: "Document and items created" },
           "404": { description: "Invalid item_id (rolled back)" },
           "409": { description: "Duplicate data (rolled back)" },
+        },
+      },
+    },
+    "/return-items/return-documents/{id}": {
+      get: {
+        tags: ["Return Items"],
+        summary: "Get all return items for a specific return document",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          "200": { description: "List of return items for the document" },
+        },
+      },
+    },
+    "/return-items/{id}": {
+      get: {
+        tags: ["Return Items"],
+        summary: "Get return item by ID",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          "200": { description: "Return item details" },
+          "404": { description: "Return item not found" },
+        },
+      },
+      patch: {
+        tags: ["Return Items"],
+        summary: "Update return item quantities by ID",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          "200": { description: "Return item updated" },
+          "404": { description: "Return item not found" },
+        },
+      },
+      delete: {
+        tags: ["Return Items"],
+        summary: "Delete return item by ID (ADMIN only)",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          "200": { description: "Return item deleted" },
+          "403": { description: "Forbidden (ADMIN only)" },
+          "404": { description: "Return item not found" },
         },
       },
     },

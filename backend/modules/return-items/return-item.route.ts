@@ -15,6 +15,7 @@ import {
   getReturnItemsByReturnDocument,
   updateReturnItemById,
 } from "./return-item.controller.js";
+import { requireRole } from "../../middlewares/auth.js";
 
 const router = Router();
 
@@ -51,6 +52,7 @@ router.patch(
 
 router.delete(
   "/:id",
+  requireRole("ADMIN"),
   validate({ params: z.object({ id: z.uuid() }) }),
   deleteReturnItemById,
 );

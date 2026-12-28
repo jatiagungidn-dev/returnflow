@@ -12,6 +12,7 @@ import {
   createReturnDocumentSchema,
   updateReturnDocumentSchema,
 } from "./return-document.schema.js";
+import { requireRole } from "../../middlewares/auth.js";
 
 const router = Router();
 
@@ -40,6 +41,7 @@ router.patch(
 
 router.delete(
   "/:id",
+  requireRole("ADMIN"),
   validate({ params: z.object({ id: z.uuid() }) }),
   deleteReturnDocument,
 );
