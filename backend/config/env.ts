@@ -9,6 +9,8 @@ const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "production", "test"])
     .default("development"),
+  BETTER_AUTH_SECRET: z.string().trim().min(16),
+  BETTER_AUTH_URL: z.string().url().default("http://localhost:3000"),
 });
 
 const parsed = envSchema.safeParse(process.env);

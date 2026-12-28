@@ -6,6 +6,9 @@ import returnDocumentRouter from "./modules/return-documents/return-document.rou
 import returnItemRouter from "./modules/return-items/return-item.route.js";
 import { pinoHttp } from "pino-http";
 import { logger } from "./config/logger.js";
+import { toNodeHandler } from "better-auth/node";
+import { auth } from "./config/db.js";
+import { requireAuth } from "./middlewares/auth.js";
 
 const app = express();
 
@@ -31,8 +34,10 @@ app.use(
     },
   }),
 );
+app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use(express.json());
 
+app.use(requireAuth);
 app.use("/items", itemRouter);
 app.use("/return-documents", returnDocumentRouter);
 app.use("/return-items", returnItemRouter);

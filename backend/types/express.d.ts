@@ -6,6 +6,12 @@ declare global {
         body?: unknown;
         query?: Record<string, unknown>;
       };
+      user?: {
+        id: string;
+        name: string;
+        email: string;
+        role: string;
+      };
     }
   }
 }
