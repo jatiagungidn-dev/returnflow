@@ -8,13 +8,22 @@ import returnItemRouter from "./modules/return-items/return-item.route.js";
 import { pinoHttp } from "pino-http";
 import { logger } from "./config/logger.js";
 import { toNodeHandler } from "better-auth/node";
+import { env } from "./config/env.js";
 import { auth } from "./config/db.js";
 import { requireAuth } from "./middlewares/auth.js";
 import { openApiSpec } from "./docs/openapi.js";
 
 const app = express();
 
-app.use(cors());
+app.use(
+  cors({
+    origin:
+      env.NODE_ENV === "production"
+        ? env.BETTER_AUTH_URL
+        : "http://localhost:5173",
+    credentials: true,
+  }),
+);
 app.use(
   pinoHttp({
     logger,

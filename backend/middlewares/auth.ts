@@ -16,7 +16,7 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
     id: session.user.id,
     name: session.user.name,
     email: session.user.email,
-    role: (session.user as { role?: string }).role ?? "STUFF",
+    role: (session.user as { role?: string }).role ?? "STAFF",
   };
 
   next();

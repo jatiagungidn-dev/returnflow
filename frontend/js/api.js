@@ -1,5 +1,10 @@
 // Change this value when the API is hosted somewhere other than localhost.
 export const BASE_URL = "";
+const API_BASE =
+  window.location.hostname === "localhost" ||
+  window.location.hostname === "127.0.0.1"
+    ? "http://localhost:3000"
+    : "";
 
 export class ApiError extends Error {
   constructor(message, status, details = {}) {
@@ -23,6 +28,41 @@ function formatError(payload, status) {
   return extra.length ? `${message} ${extra.join(" · ")}` : message;
 }
 
+async function apiRequest(path, options = {}) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    credentials: "include", // WAJIB buat kirim/simpen session cookie Better Auth!
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    },
+  });
+
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(data?.message || `Request failed (${res.status})`);
+  }
+  return data;
+}
+
+export const authApi = {
+  getSession: () => apiRequest("/api/auth/get-session"),
+  signUp: (name, email, password) =>
+    apiRequest("/api/auth/sign-up/email", {
+      method: "POST",
+      body: JSON.stringify({ name, email, password }),
+    }),
+  signIn: (email, password) =>
+    apiRequest("/api/auth/sign-in/email", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  signOut: () =>
+    apiRequest("/api/auth/sign-out", {
+      method: "POST",
+    }),
+};
+
 async function request(path, options = {}) {
   const headers = new Headers(options.headers || {});
   if (options.body !== undefined)
@@ -30,8 +70,9 @@ async function request(path, options = {}) {
 
   let response;
   try {
-    response = await fetch(`${BASE_URL}${path}`, {
+    response = await fetch(`${API_BASE}${path}`, {
       ...options,
+      credentials: "include",
       headers,
       body:
         options.body === undefined ? undefined : JSON.stringify(options.body),
