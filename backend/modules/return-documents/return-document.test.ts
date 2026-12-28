@@ -1,8 +1,11 @@
 import { describe, it, expect, afterAll, beforeEach } from "vitest";
 import request from "supertest";
-import app from "../../app.js";
+import { createApp } from "../../app.js";
 import { env } from "../../config/env.js";
 import { pool } from "../../config/db.js";
+import { testAuth } from "../../test/test-auth.js";
+
+const app = createApp(testAuth);
 
 beforeEach(async () => {
   if (env.NODE_ENV !== "test") {
