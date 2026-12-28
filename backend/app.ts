@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import swaggerUi from "swagger-ui-express";
 import { errorHandler } from "./middlewares/errorHandler.js";
 import itemRouter from "./modules/items/item.route.js";
 import returnDocumentRouter from "./modules/return-documents/return-document.route.js";
@@ -9,6 +10,7 @@ import { logger } from "./config/logger.js";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./config/db.js";
 import { requireAuth } from "./middlewares/auth.js";
+import { openApiSpec } from "./docs/openapi.js";
 
 const app = express();
 
@@ -36,6 +38,8 @@ app.use(
 );
 app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use(express.json());
+
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
 app.use(requireAuth);
 app.use("/items", itemRouter);
