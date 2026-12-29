@@ -19,11 +19,24 @@ export const openApiSpec = {
       description: "Returned item details & bulk insert",
     },
   ],
+  components: {
+    securitySchemes: {
+      cookieAuth: {
+        type: "apiKey",
+        in: "cookie",
+        name: "better_auth.session_token",
+        description:
+          "Session cookie dari Better Auth. Silahkan login terlebih dahulu lewat POST /api/auth/sign-in/email.",
+      },
+    },
+  },
+  security: [{ cookieAuth: [] }],
   paths: {
     "/api/auth/sign-up/email": {
       post: {
         tags: ["Auth"],
         summary: "Register a new user (default role: STAFF)",
+        security: [],
         requestBody: {
           required: true,
           content: {
@@ -50,6 +63,7 @@ export const openApiSpec = {
       post: {
         tags: ["Auth"],
         summary: "Sign in with email and password",
+        security: [],
         requestBody: {
           required: true,
           content: {
