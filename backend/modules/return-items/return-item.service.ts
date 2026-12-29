@@ -5,7 +5,11 @@ import type {
   CreateReturnItemInput,
   UpdateReturnItemInput,
 } from "./return-item.schema.js";
-import { ConflictError, NotFoundError } from "../../errors/customErrors.js";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+} from "../../errors/customErrors.js";
 import type { CreateReturnDocumentInput } from "../return-documents/return-document.schema.js";
 import { pool } from "../../config/db.js";
 
@@ -31,6 +35,15 @@ export const returnItemService = {
   async createReturnItem(input: CreateReturnItemInput) {
     try {
       const result = await returnItemRepository.createReturnItem(input);
+
+      if (
+        (input.good_qty ?? 0) + (input.damaged_qty ?? 0) >
+        input.expected_qty
+      ) {
+        throw new BadRequestError(
+          "Total received quantity cannot exceed expected quantity",
+        );
+      }
 
       return result;
     } catch (err) {
@@ -91,11 +104,26 @@ export const returnItemService = {
   },
 
   async updateReturnItemById(id: string, input: UpdateReturnItemInput) {
-    const result = await returnItemRepository.updateReturnItemById(id, input);
+    const data = await returnItemRepository.getReturnItemById(id);
 
-    if (!result) {
+    if (!data) {
       throw new NotFoundError("Return item not found");
     }
+
+    const good_qty =
+      input.good_qty !== undefined ? input.good_qty : data.good_qty;
+    const damaged_qty =
+      input.damaged_qty !== undefined ? input.damaged_qty : data.damaged_qty;
+    const expected_qty =
+      input.expected_qty !== undefined ? input.expected_qty : data.expected_qty;
+
+    if ((good_qty ?? 0) + (damaged_qty ?? 0) > expected_qty) {
+      throw new BadRequestError(
+        "Total received quantity cannot exceed expected quantity",
+      );
+    }
+
+    const result = await returnItemRepository.updateReturnItemById(id, input);
 
     return result;
   },

@@ -246,6 +246,21 @@ describe("POST /return-items", () => {
     expect(response.statusCode).toBe(404);
     expect(response.body.message).toBe("Invalid item id or return document id");
   });
+
+  it("should reject when total received quantity exceed expected quantity", async () => {
+    const response = await request(app).post("/return-items").send({
+      item_id: itemId,
+      return_document_id: returnDocumentId,
+      expected_qty: 10,
+      good_qty: 9,
+      damaged_qty: 5,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body.message).toBe(
+      "Total received quantity cannot exceed expected quantity",
+    );
+  });
 });
 
 describe("POST /return-items/bulk", () => {
@@ -453,6 +468,19 @@ describe("PATCH /return-items/:id", () => {
 
     expect(response.statusCode).toBe(400);
     expect(response.body.message).toBe("Invalid request params");
+  });
+
+  it("should reject when total received quantity exceed expected quantity", async () => {
+    const id = await createReturnItemTest();
+
+    const response = await request(app)
+      .patch(`/return-items/${id}`)
+      .send({ good_qty: 10 });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body.message).toBe(
+      "Total received quantity cannot exceed expected quantity",
+    );
   });
 });
 
