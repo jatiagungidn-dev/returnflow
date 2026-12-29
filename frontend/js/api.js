@@ -28,41 +28,6 @@ function formatError(payload, status) {
   return extra.length ? `${message} ${extra.join(" · ")}` : message;
 }
 
-async function apiRequest(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    credentials: "include", // WAJIB buat kirim/simpen session cookie Better Auth!
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {}),
-    },
-  });
-
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    throw new Error(data?.message || `Request failed (${res.status})`);
-  }
-  return data;
-}
-
-export const authApi = {
-  getSession: () => apiRequest("/api/auth/get-session"),
-  signUp: (name, email, password) =>
-    apiRequest("/api/auth/sign-up/email", {
-      method: "POST",
-      body: JSON.stringify({ name, email, password }),
-    }),
-  signIn: (email, password) =>
-    apiRequest("/api/auth/sign-in/email", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    }),
-  signOut: () =>
-    apiRequest("/api/auth/sign-out", {
-      method: "POST",
-    }),
-};
-
 async function request(path, options = {}) {
   const headers = new Headers(options.headers || {});
   if (options.body !== undefined)
@@ -104,6 +69,24 @@ async function request(path, options = {}) {
   }
   return payload;
 }
+
+export const authApi = {
+  getSession: () => request("/api/auth/get-session"),
+  signUp: (name, email, password) =>
+    request("/api/auth/sign-up/email", {
+      method: "POST",
+      body: { name, email, password },
+    }),
+  signIn: (email, password) =>
+    request("/api/auth/sign-in/email", {
+      method: "POST",
+      body: { email, password },
+    }),
+  signOut: () =>
+    request("/api/auth/sign-out", {
+      method: "POST",
+    }),
+};
 
 export const api = {
   get: (path) => request(path),
