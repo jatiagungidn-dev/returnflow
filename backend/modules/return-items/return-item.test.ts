@@ -582,3 +582,119 @@ describe("DELETE /return-items/:id", () => {
     expect(deleted.rowCount).toBe(1);
   });
 });
+
+describe("Auto-reconciliation document status sync", () => {
+  async function getDocumentStatus(documentId: string) {
+    const result = await pool.query(
+      "SELECT status FROM return_documents WHERE id = $1",
+      [documentId],
+    );
+    return result.rows[0]?.status;
+  }
+
+  it("should update document status to MATCHED on create when total received equals expected", async () => {
+    const itemId = await createItemId();
+    const documentId = await createReturnDocumentId();
+
+    const response = await request(app).post("/return-items").send({
+      item_id: itemId,
+      return_document_id: documentId,
+      expected_qty: 10,
+      good_qty: 8,
+      damaged_qty: 2,
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(await getDocumentStatus(documentId)).toBe("MATCHED");
+  });
+
+  it("should keep document status PENDING when an item has null good_qty and damaged_qty", async () => {
+    const itemId = await createItemId();
+    const documentId = await createReturnDocumentId();
+
+    const response = await request(app).post("/return-items").send({
+      item_id: itemId,
+      return_document_id: documentId,
+      expected_qty: 10,
+      good_qty: null,
+      damaged_qty: null,
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(await getDocumentStatus(documentId)).toBe("PENDING");
+  });
+
+  it("should update document status to DISCREPANCY on PATCH when total received is less than expected", async () => {
+    const itemId = await createItemId();
+    const documentId = await createReturnDocumentId();
+
+    const createRes = await request(app).post("/return-items").send({
+      item_id: itemId,
+      return_document_id: documentId,
+      expected_qty: 10,
+      good_qty: 10,
+      damaged_qty: 0,
+    });
+
+    expect(await getDocumentStatus(documentId)).toBe("MATCHED");
+
+    const patchRes = await request(app)
+      .patch(`/return-items/${createRes.body.data.id}`)
+      .send({ good_qty: 7 });
+
+    expect(patchRes.statusCode).toBe(200);
+    expect(await getDocumentStatus(documentId)).toBe("DISCREPANCY");
+  });
+
+  it("should revert document status to PENDING when the last item is deleted", async () => {
+    const itemId = await createItemId();
+    const documentId = await createReturnDocumentId();
+
+    const createRes = await request(app).post("/return-items").send({
+      item_id: itemId,
+      return_document_id: documentId,
+      expected_qty: 5,
+      good_qty: 5,
+      damaged_qty: 0,
+    });
+
+    expect(await getDocumentStatus(documentId)).toBe("MATCHED");
+
+    const deleteRes = await request(app).delete(
+      `/return-items/${createRes.body.data.id}`,
+    );
+
+    expect(deleteRes.statusCode).toBe(200);
+    expect(await getDocumentStatus(documentId)).toBe("PENDING");
+  });
+
+  it("should return updated status on POST /return-items/bulk", async () => {
+    const itemId = await createItemId();
+
+    const response = await request(app)
+      .post("/return-items/bulk")
+      .send({
+        document: {
+          document_number: "BULK-SYNC-001",
+          notes: "Bulk status sync test",
+          returned_from: "Maju Jaya Motor",
+          received_date: "2026-12-30",
+          status: "PENDING",
+        },
+        items: [
+          {
+            item_id: itemId,
+            expected_qty: 10,
+            good_qty: 6,
+            damaged_qty: 2,
+          },
+        ],
+      });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.body.data.document.status).toBe("DISCREPANCY");
+    expect(await getDocumentStatus(response.body.data.document.id)).toBe(
+      "DISCREPANCY",
+    );
+  });
+});

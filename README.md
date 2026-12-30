@@ -185,8 +185,6 @@ Swagger UI tersedia di:
 http://localhost:3000/api-docs
 ```
 
-Semua endpoint resource diasumsikan memerlukan autentikasi, meskipun spesifikasi OpenAPI saat ini belum mendefinisikan skema security secara global.
-
 ## Endpoint
 
 ### Authentication

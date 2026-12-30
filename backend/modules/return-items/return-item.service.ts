@@ -1,4 +1,4 @@
-import { DatabaseError } from "pg";
+import { DatabaseError, type PoolClient } from "pg";
 import { returnItemRepository } from "./return-item.repository.js";
 import type {
   CreateReturnDocumentBulkItemInput,
@@ -25,6 +25,50 @@ function validateQuantity(
   }
 }
 
+function determineDocumentStatus(
+  items: {
+    expected_qty: number;
+    good_qty: number | null;
+    damaged_qty: number | null;
+  }[],
+): "PENDING" | "MATCHED" | "DISCREPANCY" {
+  if (items.length === 0) {
+    return "PENDING";
+  } else if (
+    items.some((item) => item.good_qty === null && item.damaged_qty === null)
+  ) {
+    return "PENDING";
+  } else if (
+    items.every(
+      (item) =>
+        (item.good_qty ?? 0) + (item.damaged_qty ?? 0) === item.expected_qty,
+    )
+  ) {
+    return "MATCHED";
+  } else {
+    return "DISCREPANCY";
+  }
+}
+
+async function syncDocumentStatus(
+  client: PoolClient,
+  returnDocumentId: string,
+) {
+  const items = await returnItemRepository.fetchQuantities(
+    client,
+    returnDocumentId,
+  );
+  const status = determineDocumentStatus(items);
+
+  await returnItemRepository.updateReturnDocumentStatus(
+    client,
+    status,
+    returnDocumentId,
+  );
+
+  return status;
+}
+
 export const returnItemService = {
   async getAllReturnItems() {
     return await returnItemRepository.getAllReturnItems();
@@ -45,13 +89,21 @@ export const returnItemService = {
   },
 
   async createReturnItem(input: CreateReturnItemInput) {
+    validateQuantity(input.good_qty, input.damaged_qty, input.expected_qty);
+
+    const client = await pool.connect();
+
     try {
-      const result = await returnItemRepository.createReturnItem(input);
+      await client.query("BEGIN");
 
-      validateQuantity(input.good_qty, input.damaged_qty, input.expected_qty);
+      const result = await returnItemRepository.createReturnItem(client, input);
+      await syncDocumentStatus(client, input.return_document_id);
 
+      await client.query("COMMIT");
       return result;
     } catch (err) {
+      await client.query("ROLLBACK");
+
       if (err instanceof DatabaseError && err.code === "23503") {
         throw new NotFoundError("Invalid item id or return document id");
       }
@@ -61,6 +113,8 @@ export const returnItemService = {
       }
 
       throw err;
+    } finally {
+      client.release();
     }
   },
 
@@ -68,6 +122,10 @@ export const returnItemService = {
     document: CreateReturnDocumentInput,
     items: CreateReturnDocumentBulkItemInput[],
   ) {
+    for (const item of items) {
+      validateQuantity(item.good_qty, item.damaged_qty, item.expected_qty);
+    }
+
     const client = await pool.connect();
 
     try {
@@ -79,8 +137,6 @@ export const returnItemService = {
       const insertedItems = [];
 
       for (const item of items) {
-        validateQuantity(item.good_qty, item.damaged_qty, item.expected_qty);
-
         const result = await returnItemRepository.createReturnItemsBulk(
           client,
           returnDocument.id,
@@ -90,9 +146,14 @@ export const returnItemService = {
         insertedItems.push(result);
       }
 
+      const updatedStatus = await syncDocumentStatus(client, returnDocument.id);
+
       await client.query("COMMIT");
 
-      return { document: returnDocument, items: insertedItems };
+      return {
+        document: { ...returnDocument, status: updatedStatus },
+        items: insertedItems,
+      };
     } catch (err) {
       await client.query("ROLLBACK");
 
@@ -111,33 +172,69 @@ export const returnItemService = {
   },
 
   async updateReturnItemById(id: string, input: UpdateReturnItemInput) {
-    const data = await returnItemRepository.getReturnItemById(id);
+    const client = await pool.connect();
 
-    if (!data) {
-      throw new NotFoundError("Return item not found");
+    try {
+      await client.query("BEGIN");
+
+      const data = await returnItemRepository.getReturnItemById(id);
+
+      if (!data) {
+        throw new NotFoundError("Return item not found");
+      }
+
+      const good_qty =
+        input.good_qty !== undefined ? input.good_qty : data.good_qty;
+      const damaged_qty =
+        input.damaged_qty !== undefined ? input.damaged_qty : data.damaged_qty;
+      const expected_qty =
+        input.expected_qty !== undefined
+          ? input.expected_qty
+          : data.expected_qty;
+
+      validateQuantity(good_qty, damaged_qty, expected_qty);
+
+      const result = await returnItemRepository.updateReturnItemById(
+        client,
+        id,
+        input,
+      );
+      await syncDocumentStatus(client, data.return_document_id);
+
+      await client.query("COMMIT");
+      return result;
+    } catch (err) {
+      await client.query("ROLLBACK");
+      throw err;
+    } finally {
+      client.release();
     }
-
-    const good_qty =
-      input.good_qty !== undefined ? input.good_qty : data.good_qty;
-    const damaged_qty =
-      input.damaged_qty !== undefined ? input.damaged_qty : data.damaged_qty;
-    const expected_qty =
-      input.expected_qty !== undefined ? input.expected_qty : data.expected_qty;
-
-    validateQuantity(good_qty, damaged_qty, expected_qty);
-
-    const result = await returnItemRepository.updateReturnItemById(id, input);
-
-    return result;
   },
 
   async deleteReturnItemById(id: string) {
-    const result = await returnItemRepository.deleteReturnItemById(id);
+    const client = await pool.connect();
 
-    if (!result) {
-      throw new NotFoundError("Return item not found");
+    try {
+      await client.query("BEGIN");
+
+      const result = await returnItemRepository.deleteReturnItemById(
+        client,
+        id,
+      );
+
+      if (!result) {
+        throw new NotFoundError("Return item not found");
+      }
+
+      await syncDocumentStatus(client, result.return_document_id);
+
+      await client.query("COMMIT");
+      return result;
+    } catch (err) {
+      await client.query("ROLLBACK");
+      throw err;
+    } finally {
+      client.release();
     }
-
-    return result;
   },
 };

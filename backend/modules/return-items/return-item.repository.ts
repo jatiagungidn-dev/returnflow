@@ -1,6 +1,9 @@
 import type { PoolClient } from "pg";
 import { pool } from "../../config/db.js";
-import type { CreateReturnDocumentInput } from "../return-documents/return-document.schema.js";
+import type {
+  CreateReturnDocumentInput,
+  UpdateReturnDocumentInput,
+} from "../return-documents/return-document.schema.js";
 import type {
   CreateReturnDocumentBulkItemInput,
   CreateReturnItemInput,
@@ -86,8 +89,8 @@ export const returnItemRepository = {
     return result.rows;
   },
 
-  async createReturnItem(input: CreateReturnItemInput) {
-    const result = await pool.query(
+  async createReturnItem(client: PoolClient, input: CreateReturnItemInput) {
+    const result = await client.query(
       `
         INSERT INTO return_items (
             item_id,
@@ -202,8 +205,43 @@ export const returnItemRepository = {
     return result.rows[0];
   },
 
-  async updateReturnItemById(id: string, input: UpdateReturnItemInput) {
-    const result = await pool.query(
+  async fetchQuantities(client: PoolClient, returnDocumentId: string) {
+    const result = await client.query(
+      `
+    SELECT good_qty, damaged_qty, expected_qty
+    FROM return_items
+    WHERE return_document_id = $1
+  `,
+      [returnDocumentId],
+    );
+
+    return result.rows;
+  },
+
+  async updateReturnDocumentStatus(
+    client: PoolClient,
+    status: "PENDING" | "MATCHED" | "DISCREPANCY",
+    returnDocumentId: string,
+  ) {
+    const result = await client.query(
+      `
+    UPDATE return_documents
+    SET status = $1, updated_at = NOW()
+    WHERE id = $2
+    RETURNING id, status
+  `,
+      [status, returnDocumentId],
+    );
+
+    return result.rows[0] ?? null;
+  },
+
+  async updateReturnItemById(
+    client: PoolClient,
+    id: string,
+    input: UpdateReturnItemInput,
+  ) {
+    const result = await client.query(
       `
         UPDATE return_items
         SET
@@ -236,12 +274,12 @@ export const returnItemRepository = {
     return result.rows[0] ?? null;
   },
 
-  async deleteReturnItemById(id: string) {
-    const result = await pool.query(
+  async deleteReturnItemById(client: PoolClient, id: string) {
+    const result = await client.query(
       `
       DELETE FROM return_items
       WHERE id = $1
-      RETURNING id
+      RETURNING id, return_document_id
     `,
       [id],
     );
