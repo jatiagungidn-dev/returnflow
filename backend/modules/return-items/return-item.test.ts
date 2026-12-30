@@ -426,6 +426,54 @@ describe("POST /return-items/bulk", () => {
     expect(response.statusCode).toBe(400);
     expect(response.body.message).toBe("Invalid request body data");
   });
+
+  it("should reject when received quantity exceed expected quantity", async () => {
+    const itemId1 = await createItemId();
+    const itemId2 = await createSecondItemId();
+
+    const response = await request(app)
+      .post("/return-items/bulk")
+      .send({
+        document: {
+          document_number: "BULK-001",
+          notes: "Bulk return test",
+          returned_from: "Maju Jaya Motor",
+          received_date: "2026-12-27",
+          status: "PENDING",
+        },
+        items: [
+          {
+            item_id: itemId1,
+            expected_qty: 10,
+            good_qty: 9,
+            damaged_qty: 1,
+          },
+          {
+            item_id: itemId2,
+            expected_qty: 5,
+            good_qty: 5,
+            damaged_qty: 1,
+          },
+        ],
+      });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body.message).toBe(
+      "Total received quantity cannot exceed expected quantity",
+    );
+
+    const docResult = await pool.query(
+      "SELECT id FROM return_documents WHERE document_number = $1",
+      ["BULK-001"],
+    );
+    expect(docResult.rowCount).toBe(0);
+
+    const itemResult = await pool.query(
+      "SELECT id FROM return_items WHERE item_id = $1",
+      [itemId1],
+    );
+    expect(itemResult.rowCount).toBe(0);
+  });
 });
 
 describe("PATCH /return-items/:id", () => {

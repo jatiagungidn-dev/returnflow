@@ -13,6 +13,18 @@ import {
 import type { CreateReturnDocumentInput } from "../return-documents/return-document.schema.js";
 import { pool } from "../../config/db.js";
 
+function validateQuantity(
+  goodQty: number | null | undefined,
+  damagedQty: number | null | undefined,
+  expectedQty: number,
+) {
+  if ((goodQty ?? 0) + (damagedQty ?? 0) > expectedQty) {
+    throw new BadRequestError(
+      "Total received quantity cannot exceed expected quantity",
+    );
+  }
+}
+
 export const returnItemService = {
   async getAllReturnItems() {
     return await returnItemRepository.getAllReturnItems();
@@ -36,14 +48,7 @@ export const returnItemService = {
     try {
       const result = await returnItemRepository.createReturnItem(input);
 
-      if (
-        (input.good_qty ?? 0) + (input.damaged_qty ?? 0) >
-        input.expected_qty
-      ) {
-        throw new BadRequestError(
-          "Total received quantity cannot exceed expected quantity",
-        );
-      }
+      validateQuantity(input.good_qty, input.damaged_qty, input.expected_qty);
 
       return result;
     } catch (err) {
@@ -74,6 +79,8 @@ export const returnItemService = {
       const insertedItems = [];
 
       for (const item of items) {
+        validateQuantity(item.good_qty, item.damaged_qty, item.expected_qty);
+
         const result = await returnItemRepository.createReturnItemsBulk(
           client,
           returnDocument.id,
@@ -117,11 +124,7 @@ export const returnItemService = {
     const expected_qty =
       input.expected_qty !== undefined ? input.expected_qty : data.expected_qty;
 
-    if ((good_qty ?? 0) + (damaged_qty ?? 0) > expected_qty) {
-      throw new BadRequestError(
-        "Total received quantity cannot exceed expected quantity",
-      );
-    }
+    validateQuantity(good_qty, damaged_qty, expected_qty);
 
     const result = await returnItemRepository.updateReturnItemById(id, input);
 
