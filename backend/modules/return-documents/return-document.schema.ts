@@ -18,9 +18,15 @@ export const updateReturnDocumentSchema = baseReturnDocument
     message: "At least one field must be provided for update",
   });
 
+export const getReturnDocumentSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+});
+
 export type CreateReturnDocumentInput = z.infer<
   typeof createReturnDocumentSchema
 >;
 export type UpdateReturnDocumentInput = z.infer<
   typeof updateReturnDocumentSchema
 >;
+export type GetReturnDocumentQuery = z.infer<typeof getReturnDocumentSchema>;

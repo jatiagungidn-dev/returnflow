@@ -22,8 +22,8 @@ export const updateItemSchema = baseItemSchema
   });
 
 export const getItemQuerySchema = z.object({
-  page: z.coerce.number().int().positive().min(1).default(1),
-  limit: z.coerce.number().int().positive().min(1).max(100).default(10),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
 });
 
 export type CreateItemInput = z.infer<typeof createItemSchema>;

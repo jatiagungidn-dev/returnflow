@@ -2,13 +2,16 @@ import type { RequestHandler } from "express";
 import { returnDocumentService } from "./return-document.service.js";
 import type {
   CreateReturnDocumentInput,
+  GetReturnDocumentQuery,
   UpdateReturnDocumentInput,
 } from "./return-document.schema.js";
 
-export const fetchAllDocuments: RequestHandler = async (_req, res) => {
-  const result = await returnDocumentService.getAllDocuments();
+export const fetchAllDocuments: RequestHandler = async (req, res) => {
+  const query = req.validated?.query as GetReturnDocumentQuery;
 
-  res.status(200).json({ count: result.length, data: result });
+  const result = await returnDocumentService.getAllDocuments(query);
+
+  res.status(200).json(result);
 };
 
 export const fetchDocumentById: RequestHandler = async (req, res) => {

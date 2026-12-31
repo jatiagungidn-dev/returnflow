@@ -25,6 +25,26 @@ export function mountReturnItems(root) {
   let editId = null;
   let selectedDocumentId = "";
 
+  async function loadAllPages(path) {
+    const firstPage = await api.get(`${path}?page=1&limit=100`);
+    const firstRecords = Array.isArray(firstPage?.data) ? firstPage.data : [];
+    const totalPages = Number(firstPage?.pagination?.total_pages) || 1;
+
+    if (totalPages <= 1) return firstRecords;
+
+    const remainingPages = await Promise.all(
+      Array.from({ length: totalPages - 1 }, (_, index) =>
+        api.get(`${path}?page=${index + 2}&limit=100`),
+      ),
+    );
+
+    return firstRecords.concat(
+      ...remainingPages.map((payload) =>
+        Array.isArray(payload?.data) ? payload.data : [],
+      ),
+    );
+  }
+
   function selectedDocument() {
     return documents.find((doc) => doc.id === selectedDocumentId);
   }
@@ -94,14 +114,12 @@ export function mountReturnItems(root) {
     const previousDocId = selectedDocumentId;
     documentSelect.innerHTML = '<option value="">Loading documents…</option>';
     try {
-      const [documentPayload, itemPayload] = await Promise.all([
-        api.get("/return-documents"),
-        api.get("/items?page=1&limit=100"),
+      const [allDocuments, allItems] = await Promise.all([
+        loadAllPages("/return-documents"),
+        loadAllPages("/items"),
       ]);
-      documents = Array.isArray(documentPayload?.data)
-        ? documentPayload.data
-        : [];
-      items = Array.isArray(itemPayload?.data) ? itemPayload.data : [];
+      documents = allDocuments;
+      items = allItems;
       documentSelect.innerHTML = documents.length
         ? `<option value="">Select a return document…</option>${documents.map((doc) => `<option value="${escapeHTML(doc.id)}">${escapeHTML(doc.document_number)} — ${escapeHTML(doc.returned_from)}</option>`).join("")}`
         : '<option value="">No return documents available</option>';

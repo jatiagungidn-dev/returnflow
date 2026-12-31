@@ -5,17 +5,21 @@ const statusOptions = ["PENDING", "MATCHED", "DISCREPANCY"];
 export function mountReturnDocuments(root) {
   root.innerHTML = `
     <div class="page-heading"><div><p class="eyebrow">Returns management</p><h1>Return documents</h1><p>Track incoming returns from intake through reconciliation.</p></div><div class="heading-actions"><button class="btn btn-primary" type="button" data-action="new"><span aria-hidden="true">＋</span> New document</button></div></div>
-    <div class="stat-row" id="document-stats"><div class="stat-card"><div><div class="stat-label">All documents</div><div class="stat-value">—</div></div><div class="stat-mark">▤</div></div><div class="stat-card"><div><div class="stat-label">Pending review</div><div class="stat-value">—</div></div><div class="stat-mark">◷</div></div><div class="stat-card"><div><div class="stat-label">Discrepancies</div><div class="stat-value">—</div></div><div class="stat-mark">!</div></div></div>
+    <div class="stat-row" id="document-stats"><div class="stat-card"><div><div class="stat-label">Documents on page</div><div class="stat-value">—</div></div><div class="stat-mark">▤</div></div><div class="stat-card"><div><div class="stat-label">Pending on page</div><div class="stat-value">—</div></div><div class="stat-mark">◷</div></div><div class="stat-card"><div><div class="stat-label">Discrepancies on page</div><div class="stat-value">—</div></div><div class="stat-mark">!</div></div></div>
     <div id="document-notice"></div>
     <section class="card form-card" id="document-form-card" hidden></section>
-    <section class="card"><div class="card-header"><div><div class="card-title">Return register</div><div class="card-subtitle" id="document-count">Loading return documents…</div></div><div class="card-tools"><select id="document-filter" class="filter-select" aria-label="Filter by status"><option value="">All statuses</option>${statusOptions.map((status) => `<option value="${status}">${status}</option>`).join("")}</select><label class="search-wrap"><input id="document-search" class="search-input" type="search" placeholder="Search documents" aria-label="Search return documents" /></label><button class="btn-icon" type="button" data-action="refresh" aria-label="Refresh return documents">↻</button></div></div><div class="table-wrap" id="documents-table"><div class="loading-state"><span class="spinner"></span>Loading return documents…</div></div></section>`;
+    <section class="card"><div class="card-header"><div><div class="card-title">Return register</div><div class="card-subtitle" id="document-count">Loading return documents…</div></div><div class="card-tools"><select id="document-filter" class="filter-select" aria-label="Filter by status"><option value="">All statuses</option>${statusOptions.map((status) => `<option value="${status}">${status}</option>`).join("")}</select><label class="search-wrap"><input id="document-search" class="search-input" type="search" placeholder="Search documents" aria-label="Search return documents" /></label><button class="btn-icon" type="button" data-action="refresh" aria-label="Refresh return documents">↻</button></div></div><div class="table-wrap" id="documents-table"><div class="loading-state"><span class="spinner"></span>Loading return documents…</div></div><div class="pagination" id="documents-pagination" aria-label="Return document pagination"></div></section>`;
 
   const notice = root.querySelector("#document-notice");
   const formCard = root.querySelector("#document-form-card");
   const table = root.querySelector("#documents-table");
   const search = root.querySelector("#document-search");
   const filter = root.querySelector("#document-filter");
+  const paginationElement = root.querySelector("#documents-pagination");
   let records = [];
+  let page = 1;
+  let limit = 10;
+  let pagination = { page: 1, limit: 10, total: 0, total_pages: 0 };
   let editId = null;
 
   function updateStats() {
@@ -42,7 +46,7 @@ export function mountReturnDocuments(root) {
         ),
     );
     root.querySelector("#document-count").textContent =
-      `${filtered.length} ${filtered.length === 1 ? "document" : "documents"}${query || status ? " found" : " in register"}`;
+      `${query || status ? `${filtered.length} matching on this page` : `Showing ${pagination.total ? (page - 1) * limit + 1 : 0}–${Math.min(page * limit, pagination.total)} of ${pagination.total} documents`}`;
     if (!filtered.length) {
       table.innerHTML = `<div class="empty-state"><div class="empty-icon">▤</div><strong>${query || status ? "No matching documents" : "No return documents yet"}</strong><p>${query || status ? "Adjust your search or status filter." : "Create a return document to start tracking an incoming return."}</p></div>`;
       return;
@@ -50,14 +54,33 @@ export function mountReturnDocuments(root) {
     table.innerHTML = `<table class="data-table"><thead><tr><th>Document</th><th>Returned from</th><th>Received</th><th>Status</th><th>Notes</th><th><span class="sr-only" hidden>Actions</span></th></tr></thead><tbody>${filtered.map((doc) => `<tr><td class="primary-cell">${escapeHTML(doc.document_number)}</td><td>${escapeHTML(doc.returned_from)}</td><td>${dateLabel(doc.received_date)}</td><td><span class="badge badge-${String(doc.status || "pending").toLowerCase()}">${escapeHTML(doc.status || "PENDING")}</span></td><td>${escapeHTML(doc.notes || "—")}</td><td><div class="table-actions"><button class="btn btn-secondary btn-small" type="button" data-action="edit" data-id="${escapeHTML(doc.id)}">Edit</button><button class="btn btn-danger btn-small" type="button" data-action="delete" data-id="${escapeHTML(doc.id)}">Delete</button></div></td></tr>`).join("")}</tbody></table>`;
   }
 
+  function renderPagination() {
+    const totalPages = pagination.total_pages;
+    paginationElement.innerHTML = `<label class="pagination-size">Rows per page<select class="filter-select" data-action="page-size" aria-label="Rows per page"><option value="10" ${limit === 10 ? "selected" : ""}>10</option><option value="25" ${limit === 25 ? "selected" : ""}>25</option><option value="50" ${limit === 50 ? "selected" : ""}>50</option><option value="100" ${limit === 100 ? "selected" : ""}>100</option></select></label><span class="pagination-summary">Page ${pagination.total ? page : 0} of ${totalPages}</span><div class="pagination-actions"><button class="btn btn-secondary btn-small" type="button" data-action="previous-page" ${page <= 1 ? "disabled" : ""}>Previous</button><button class="btn btn-secondary btn-small" type="button" data-action="next-page" ${page >= totalPages ? "disabled" : ""}>Next</button></div>`;
+  }
+
   async function loadDocuments() {
     table.innerHTML =
       '<div class="loading-state"><span class="spinner"></span>Loading return documents…</div>';
     try {
-      const payload = await api.get("/return-documents");
+      const payload = await api.get(
+        `/return-documents?page=${page}&limit=${limit}`,
+      );
       records = Array.isArray(payload?.data) ? payload.data : [];
+      pagination = payload?.pagination ?? {
+        page,
+        limit,
+        total: records.length,
+        total_pages: records.length ? 1 : 0,
+      };
+      if (page > Math.max(pagination.total_pages, 1)) {
+        page = Math.max(pagination.total_pages, 1);
+        await loadDocuments();
+        return;
+      }
       updateStats();
       renderRows();
+      renderPagination();
       clearNotice(notice);
     } catch (error) {
       table.innerHTML = `<div class="error-state">${escapeHTML(error.message)}<br><button class="btn btn-secondary btn-small" type="button" data-action="refresh">Try again</button></div>`;
@@ -82,6 +105,14 @@ export function mountReturnDocuments(root) {
       editId = null;
     }
     if (action === "refresh") await loadDocuments();
+    if (action === "previous-page" && page > 1) {
+      page -= 1;
+      await loadDocuments();
+    }
+    if (action === "next-page" && page < pagination.total_pages) {
+      page += 1;
+      await loadDocuments();
+    }
     if (action === "edit") openForm(records.find((doc) => doc.id === id));
     if (action === "delete") {
       if (
@@ -118,6 +149,7 @@ export function mountReturnDocuments(root) {
         );
       else await api.post("/return-documents", payload);
       const wasEditing = Boolean(editId);
+      if (!wasEditing) page = 1;
       formCard.hidden = true;
       editId = null;
       await loadDocuments();
@@ -130,6 +162,13 @@ export function mountReturnDocuments(root) {
       submit.disabled = false;
       submit.textContent = editId ? "Save changes" : "Create document";
       showNotice(notice, error.message);
+    }
+  });
+  paginationElement.addEventListener("change", async (event) => {
+    if (event.target.matches('[data-action="page-size"]')) {
+      limit = Number(event.target.value);
+      page = 1;
+      await loadDocuments();
     }
   });
   search.addEventListener("input", renderRows);

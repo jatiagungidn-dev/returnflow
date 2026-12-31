@@ -10,13 +10,18 @@ import { validate } from "../../middlewares/validate.js";
 import z from "zod";
 import {
   createReturnDocumentSchema,
+  getReturnDocumentSchema,
   updateReturnDocumentSchema,
 } from "./return-document.schema.js";
 import { requireRole } from "../../middlewares/auth.js";
 
 const router = Router();
 
-router.get("/", fetchAllDocuments);
+router.get(
+  "/",
+  validate({ query: getReturnDocumentSchema }),
+  fetchAllDocuments,
+);
 
 router.get(
   "/:id",

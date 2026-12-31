@@ -3,12 +3,28 @@ import { ConflictError, NotFoundError } from "../../errors/customErrors.js";
 import { returnDocumentRepository } from "./return-document.repository.js";
 import type {
   CreateReturnDocumentInput,
+  GetReturnDocumentQuery,
   UpdateReturnDocumentInput,
 } from "./return-document.schema.js";
 
 export const returnDocumentService = {
-  async getAllDocuments() {
-    return await returnDocumentRepository.getAllDocuments();
+  async getAllDocuments(query: GetReturnDocumentQuery) {
+    const { rows, total } = await returnDocumentRepository.getAllDocuments(
+      query.page,
+      query.limit,
+    );
+
+    const totalPages = Math.ceil(total / query.limit);
+
+    return {
+      data: rows,
+      pagination: {
+        page: query.page,
+        limit: query.limit,
+        total,
+        total_pages: totalPages,
+      },
+    };
   },
 
   async getDocumentById(id: string) {

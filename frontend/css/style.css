@@ -465,6 +465,38 @@ button {
   width: 100%;
   overflow-x: auto;
 }
+.pagination {
+  min-height: 58px;
+  padding: 11px 18px;
+  border-top: 1px solid #edf0ee;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+}
+.pagination-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.pagination-size .filter-select {
+  min-width: 62px;
+}
+.pagination-summary {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.pagination-actions {
+  display: flex;
+  gap: 7px;
+}
+.pagination .btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
 .data-table {
   width: 100%;
   border-collapse: collapse;
@@ -1184,6 +1216,23 @@ button {
   }
   .card-tools {
     width: 100%;
+  }
+  .pagination {
+    padding: 12px 14px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .pagination-size {
+    order: 1;
+  }
+  .pagination-summary {
+    order: 3;
+    width: 100%;
+    text-align: center;
+  }
+  .pagination-actions {
+    order: 2;
   }
   .search-wrap {
     flex: 1;

@@ -5,22 +5,24 @@ import type {
 } from "./return-document.schema.js";
 
 export const returnDocumentRepository = {
-  async getAllDocuments() {
-    const result = await pool.query(`
-        SELECT
-            id,
-            document_number,
-            notes,
-            returned_from,
-            received_date::text AS received_date,
-            status,
-            created_at,
-            updated_at
+  async getAllDocuments(page: number, limit: number) {
+    const offset = (page - 1) * limit;
+
+    const [documentResult, countResult] = await Promise.all([
+      pool.query(
+        `
+        SELECT id, document_number, notes, returned_from, received_date, status
         FROM return_documents
         ORDER BY created_at DESC
-    `);
+        LIMIT $1 OFFSET $2
+      `,
+        [limit, offset],
+      ),
 
-    return result.rows;
+      pool.query("SELECT COUNT(*)::int AS total FROM return_documents"),
+    ]);
+
+    return { rows: documentResult.rows, total: countResult.rows[0].total };
   },
 
   async getReturnDocumentById(id: string) {

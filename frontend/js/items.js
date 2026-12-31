@@ -16,19 +16,24 @@ export function mountItems(root) {
       <div><p class="eyebrow">Stock control</p><h1>Inventory</h1><p>Keep item details and available stock up to date.</p></div>
       <div class="heading-actions"><button class="btn btn-primary" type="button" data-action="new"><span aria-hidden="true">＋</span> Add item</button></div>
     </div>
-    <div class="stat-row" id="item-stats"><div class="stat-card"><div><div class="stat-label">Active items</div><div class="stat-value">—</div></div><div class="stat-mark">▦</div></div><div class="stat-card"><div><div class="stat-label">Total units in stock</div><div class="stat-value">—</div></div><div class="stat-mark">↗</div></div><div class="stat-card"><div><div class="stat-label">Low stock items</div><div class="stat-value">—</div></div><div class="stat-mark">!</div></div></div>
+    <div class="stat-row" id="item-stats"><div class="stat-card"><div><div class="stat-label">Items on page</div><div class="stat-value">—</div></div><div class="stat-mark">▦</div></div><div class="stat-card"><div><div class="stat-label">Units on page</div><div class="stat-value">—</div></div><div class="stat-mark">↗</div></div><div class="stat-card"><div><div class="stat-label">Low stock on page</div><div class="stat-value">—</div></div><div class="stat-mark">!</div></div></div>
     <div id="item-notice"></div>
     <section class="card form-card" id="item-form-card" hidden></section>
     <section class="card">
       <div class="card-header"><div><div class="card-title">All inventory</div><div class="card-subtitle" id="item-count">Loading your item list…</div></div><div class="card-tools"><label class="search-wrap"><span class="sr-only" hidden>Search inventory</span><input id="item-search" class="search-input" type="search" placeholder="Search inventory" aria-label="Search inventory" /></label><button class="btn-icon" type="button" data-action="refresh" aria-label="Refresh inventory">↻</button></div></div>
       <div class="table-wrap" id="items-table"><div class="loading-state"><span class="spinner"></span>Loading inventory…</div></div>
+      <div class="pagination" id="items-pagination" aria-label="Inventory pagination"></div>
     </section>`;
 
   const notice = root.querySelector("#item-notice");
   const formCard = root.querySelector("#item-form-card");
   const table = root.querySelector("#items-table");
   const search = root.querySelector("#item-search");
+  const paginationElement = root.querySelector("#items-pagination");
   let records = [];
+  let page = 1;
+  let limit = 10;
+  let pagination = { page: 1, limit: 10, total: 0, total_pages: 0 };
   let editId = null;
 
   function updateStats() {
@@ -53,7 +58,7 @@ export function mountItems(root) {
       ),
     );
     root.querySelector("#item-count").textContent =
-      `${filtered.length} ${filtered.length === 1 ? "item" : "items"}${query ? " found" : " in inventory"}`;
+      `${query ? `${filtered.length} matching on this page` : `Showing ${pagination.total ? (page - 1) * limit + 1 : 0}–${Math.min(page * limit, pagination.total)} of ${pagination.total} items`}`;
     if (!filtered.length) {
       table.innerHTML = `<div class="empty-state"><div class="empty-icon">▦</div><strong>${query ? "No matching items" : "No items in inventory yet"}</strong><p>${query ? "Try a different search term." : "Add your first item to start managing stock."}</p></div>`;
       return;
@@ -61,14 +66,31 @@ export function mountItems(root) {
     table.innerHTML = `<table class="data-table"><thead><tr><th>SKU</th><th>Item</th><th>Brand / model</th><th>Variant</th><th>Unit qty</th><th>Stock</th><th><span class="sr-only" hidden>Actions</span></th></tr></thead><tbody>${filtered.map((item) => `<tr><td><span class="sku-tag">${escapeHTML(item.sku)}</span></td><td class="primary-cell">${escapeHTML(item.name)}</td><td>${escapeHTML([item.brand, item.model].filter(Boolean).join(" · ") || "—")}</td><td>${escapeHTML(item.variant || "—")}</td><td>${escapeHTML(item.unit_qty ?? "—")}</td><td class="${Number(item.stock) <= 5 ? "" : "primary-cell"}">${escapeHTML(item.stock ?? "—")}${Number(item.stock) <= 5 ? ' <span class="muted-copy">low</span>' : ""}</td><td><div class="table-actions"><button class="btn btn-secondary btn-small" type="button" data-action="edit" data-id="${escapeHTML(item.id)}">Edit</button><button class="btn btn-danger btn-small" type="button" data-action="delete" data-id="${escapeHTML(item.id)}">Delete</button></div></td></tr>`).join("")}</tbody></table>`;
   }
 
+  function renderPagination() {
+    const totalPages = pagination.total_pages;
+    paginationElement.innerHTML = `<label class="pagination-size">Rows per page<select class="filter-select" data-action="page-size" aria-label="Rows per page"><option value="10" ${limit === 10 ? "selected" : ""}>10</option><option value="25" ${limit === 25 ? "selected" : ""}>25</option><option value="50" ${limit === 50 ? "selected" : ""}>50</option><option value="100" ${limit === 100 ? "selected" : ""}>100</option></select></label><span class="pagination-summary">Page ${pagination.total ? page : 0} of ${totalPages}</span><div class="pagination-actions"><button class="btn btn-secondary btn-small" type="button" data-action="previous-page" ${page <= 1 ? "disabled" : ""}>Previous</button><button class="btn btn-secondary btn-small" type="button" data-action="next-page" ${page >= totalPages ? "disabled" : ""}>Next</button></div>`;
+  }
+
   async function loadItems() {
     table.innerHTML =
       '<div class="loading-state"><span class="spinner"></span>Loading inventory…</div>';
     try {
-      const payload = await api.get("/items?page=1&limit=100");
+      const payload = await api.get(`/items?page=${page}&limit=${limit}`);
       records = Array.isArray(payload?.data) ? payload.data : [];
+      pagination = payload?.pagination ?? {
+        page,
+        limit,
+        total: records.length,
+        total_pages: records.length ? 1 : 0,
+      };
+      if (page > Math.max(pagination.total_pages, 1)) {
+        page = Math.max(pagination.total_pages, 1);
+        await loadItems();
+        return;
+      }
       updateStats();
       renderRows();
+      renderPagination();
       clearNotice(notice);
     } catch (error) {
       table.innerHTML = `<div class="error-state">${escapeHTML(error.message)}<br><button class="btn btn-secondary btn-small" type="button" data-action="refresh">Try again</button></div>`;
@@ -93,6 +115,14 @@ export function mountItems(root) {
       editId = null;
     }
     if (action === "refresh") await loadItems();
+    if (action === "previous-page" && page > 1) {
+      page -= 1;
+      await loadItems();
+    }
+    if (action === "next-page" && page < pagination.total_pages) {
+      page += 1;
+      await loadItems();
+    }
     if (action === "edit") openForm(records.find((item) => item.id === id));
     if (action === "delete") {
       if (!window.confirm("Delete this inventory item? This cannot be undone."))
@@ -128,6 +158,7 @@ export function mountItems(root) {
         await api.patch(`/items/${encodeURIComponent(editId)}`, payload);
       else await api.post("/items", payload);
       const wasEditing = Boolean(editId);
+      if (!wasEditing) page = 1;
       formCard.hidden = true;
       editId = null;
       await loadItems();
@@ -140,6 +171,13 @@ export function mountItems(root) {
       submit.disabled = false;
       submit.textContent = editId ? "Save changes" : "Add item";
       showNotice(notice, error.message);
+    }
+  });
+  paginationElement.addEventListener("change", async (event) => {
+    if (event.target.matches('[data-action="page-size"]')) {
+      limit = Number(event.target.value);
+      page = 1;
+      await loadItems();
     }
   });
   search.addEventListener("input", renderRows);
