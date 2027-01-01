@@ -93,21 +93,17 @@ export function mountReturnItems(root) {
   function renderRows() {
     root.querySelector("#return-item-count").textContent = selectedDocument()
       ? `${records.length} ${records.length === 1 ? "item" : "items"} on ${selectedDocument().document_number}`
-      : "Choose a return document to view its items.";
+      : `Showing ${pagination.total ? (page - 1) * limit + 1 : 0}–${Math.min(page * limit, pagination.total)} of ${pagination.total} returned items`;
+
     addButton.disabled = !selectedDocumentId;
-    if (!selectedDocumentId) {
-      table.innerHTML =
-        '<div class="empty-state"><div class="empty-icon">⇄</div><strong>Select a return document</strong><p>Its associated items will appear here.</p></div>';
-      updateStats();
-      return;
-    }
+
     if (!records.length) {
-      table.innerHTML =
-        '<div class="empty-state"><div class="empty-icon">＋</div><strong>No items on this document yet</strong><p>Add an inventory item to begin reconciliation.</p></div>';
+      table.innerHTML = `<div class="empty-state"><div class="empty-icon">⇄</div><strong>${selectedDocumentId ? "No items on this document yet" : "No returned items yet"}</strong><p>${selectedDocumentId ? "Add an inventory item to begin reconciliation." : "Select a return document and add an item to get started."}</p></div>`;
       updateStats();
       return;
     }
-    table.innerHTML = `<table class="data-table"><thead><tr><th>Item</th><th>SKU / brand</th><th>Expected</th><th>Good</th><th>Damaged</th><th>Total received</th><th><span class="sr-only" hidden>Actions</span></th></tr></thead><tbody>${records.map((item) => `<tr><td><div class="item-details"><span class="primary-cell">${escapeHTML(item.name || "Inventory item")}</span><span class="secondary-cell">${escapeHTML([item.model, item.variant].filter(Boolean).join(" · ") || "")}</span></div></td><td><div class="item-details"><span><span class="sku-tag">${escapeHTML(item.sku || item.item_id || "—")}</span></span><span class="secondary-cell">${escapeHTML(item.brand || "")}</span></div></td><td class="primary-cell">${escapeHTML(item.expected_qty ?? "—")}</td><td>${item.good_qty == null ? "—" : escapeHTML(item.good_qty)}</td><td>${item.damaged_qty == null ? "—" : escapeHTML(item.damaged_qty)}</td><td class="primary-cell">${escapeHTML(item.total_qty ?? (Number(item.good_qty) || 0) + (Number(item.damaged_qty) || 0))}</td><td><div class="table-actions"><button class="btn btn-secondary btn-small" type="button" data-action="edit" data-id="${escapeHTML(item.id)}">Quantities</button><button class="btn btn-danger btn-small" type="button" data-action="delete" data-id="${escapeHTML(item.id)}">Delete</button></div></td></tr>`).join("")}</tbody></table>`;
+
+    table.innerHTML = `<table class="data-table"><thead><tr><th>Item</th><th>SKU / brand</th>${selectedDocumentId ? "" : "<th>Returned from</th>"}<th>Expected</th><th>Good</th><th>Damaged</th><th>Total received</th><th><span class="sr-only" hidden>Actions</span></th></tr></thead><tbody>${records.map((item) => `<tr><td><div class="item-details"><span class="primary-cell">${escapeHTML(item.name || "Inventory item")}</span><span class="secondary-cell">${escapeHTML([item.model, item.variant].filter(Boolean).join(" · ") || "")}</span></div></td><td><div class="item-details"><span><span class="sku-tag">${escapeHTML(item.sku || item.item_id || "—")}</span></span><span class="secondary-cell">${escapeHTML(item.brand || "")}</span></div></td>${selectedDocumentId ? "" : `<td>${escapeHTML(item.returned_from || "—")}</td>`}<td class="primary-cell">${escapeHTML(item.expected_qty ?? "—")}</td><td>${item.good_qty == null ? "—" : escapeHTML(item.good_qty)}</td><td>${item.damaged_qty == null ? "—" : escapeHTML(item.damaged_qty)}</td><td class="primary-cell">${escapeHTML(item.total_qty ?? (Number(item.good_qty) || 0) + (Number(item.damaged_qty) || 0))}</td><td><div class="table-actions"><button class="btn btn-secondary btn-small" type="button" data-action="edit" data-id="${escapeHTML(item.id)}">Quantities</button><button class="btn btn-danger btn-small" type="button" data-action="delete" data-id="${escapeHTML(item.id)}">Delete</button></div></td></tr>`).join("")}</tbody></table>`;
     updateStats();
   }
 
@@ -161,7 +157,8 @@ export function mountReturnItems(root) {
       documents = allDocuments;
       items = allItems;
       documentSelect.innerHTML = documents.length
-        ? `<option value="">Select a return document…</option>${documents.map((doc) => `<option value="${escapeHTML(doc.id)}">${escapeHTML(doc.document_number)} — ${escapeHTML(doc.returned_from)}</option>`).join("")}`
+        ? `<option value="">All return documents</option>
+          ${documents.map((doc) => `<option value="${escapeHTML(doc.id)}">${escapeHTML(doc.document_number)} — ${escapeHTML(doc.returned_from)}</option>`).join("")}`
         : '<option value="">No return documents available</option>';
 
       if (!documents.length) {

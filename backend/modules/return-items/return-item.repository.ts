@@ -31,6 +31,7 @@ export const returnItemRepository = {
           FROM return_items ri
           JOIN items i ON ri.item_id = i.id
           JOIN return_documents rd ON ri.return_document_id = rd.id
+          ORDER BY ri.created_at DESC
           OFFSET $1 LIMIT $2
       `,
         [offset, limit],
