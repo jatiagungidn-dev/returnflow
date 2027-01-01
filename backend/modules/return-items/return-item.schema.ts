@@ -30,6 +30,11 @@ export const createReturnBulkSchema = z.object({
     .min(1, "At least one item must be provided"),
 });
 
+export const getReturnItemSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+});
+
 export type CreateReturnItemInput = z.infer<typeof createReturnItemSchema>;
 export type UpdateReturnItemInput = z.infer<typeof updateReturnItemSchema>;
 export type CreateReturnBulkInput = z.infer<typeof createReturnBulkSchema>;
@@ -37,3 +42,4 @@ export type CreateReturnDocumentBulkItemInput = Omit<
   CreateReturnItemInput,
   "return_document_id"
 >;
+export type GetReturnItemQuery = z.infer<typeof getReturnItemSchema>;

@@ -1,9 +1,6 @@
 import type { PoolClient } from "pg";
 import { pool } from "../../config/db.js";
-import type {
-  CreateReturnDocumentInput,
-  UpdateReturnDocumentInput,
-} from "../return-documents/return-document.schema.js";
+import type { CreateReturnDocumentInput } from "../return-documents/return-document.schema.js";
 import type {
   CreateReturnDocumentBulkItemInput,
   CreateReturnItemInput,
@@ -11,28 +8,38 @@ import type {
 } from "./return-item.schema.js";
 
 export const returnItemRepository = {
-  async getAllReturnItems() {
-    const result = await pool.query(`
-        SELECT
-            ri.id,
-            ri.item_id,
-            ri.return_document_id,
-            ri.expected_qty,
-            ri.good_qty,
-            ri.damaged_qty,
-            COALESCE(ri.good_qty, 0) + COALESCE(ri.damaged_qty, 0) AS total_qty,
-            i.sku,
-            i.name,
-            i.brand,
-            i.model,
-            i.variant,
-            rd.returned_from
-        FROM return_items ri
-        JOIN items i ON ri.item_id = i.id
-        JOIN return_documents rd ON ri.return_document_id = rd.id
-    `);
+  async getAllReturnItems(page: number, limit: number) {
+    const offset = (page - 1) * limit;
 
-    return result.rows;
+    const [returnItemResult, countResult] = await Promise.all([
+      pool.query(
+        `
+          SELECT
+              ri.id,
+              ri.item_id,
+              ri.return_document_id,
+              ri.expected_qty,
+              ri.good_qty,
+              ri.damaged_qty,
+              COALESCE(ri.good_qty, 0) + COALESCE(ri.damaged_qty, 0) AS total_qty,
+              i.sku,
+              i.name,
+              i.brand,
+              i.model,
+              i.variant,
+              rd.returned_from
+          FROM return_items ri
+          JOIN items i ON ri.item_id = i.id
+          JOIN return_documents rd ON ri.return_document_id = rd.id
+          OFFSET $1 LIMIT $2
+      `,
+        [offset, limit],
+      ),
+
+      pool.query("SELECT COUNT(*)::int AS total FROM return_items"),
+    ]);
+
+    return { rows: returnItemResult.rows, total: countResult.rows[0].total };
   },
 
   async getReturnItemById(id: string) {

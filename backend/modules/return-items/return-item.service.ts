@@ -3,6 +3,7 @@ import { returnItemRepository } from "./return-item.repository.js";
 import type {
   CreateReturnDocumentBulkItemInput,
   CreateReturnItemInput,
+  GetReturnItemQuery,
   UpdateReturnItemInput,
 } from "./return-item.schema.js";
 import {
@@ -70,8 +71,23 @@ async function syncDocumentStatus(
 }
 
 export const returnItemService = {
-  async getAllReturnItems() {
-    return await returnItemRepository.getAllReturnItems();
+  async getAllReturnItems(query: GetReturnItemQuery) {
+    const { rows, total } = await returnItemRepository.getAllReturnItems(
+      query.page,
+      query.limit,
+    );
+
+    const totalPages = Math.ceil(total / query.limit);
+
+    return {
+      data: rows,
+      pagination: {
+        page: query.page,
+        limit: query.limit,
+        total,
+        total_pages: totalPages,
+      },
+    };
   },
 
   async getReturnItemById(id: string) {

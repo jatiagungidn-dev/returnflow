@@ -12,13 +12,39 @@ export function mountReturnItems(root) {
     <div class="stat-row" id="return-item-stats"><div class="stat-card"><div><div class="stat-label">Items on document</div><div class="stat-value">—</div></div><div class="stat-mark">⇄</div></div><div class="stat-card"><div><div class="stat-label">Expected units</div><div class="stat-value">—</div></div><div class="stat-mark">↗</div></div><div class="stat-card"><div><div class="stat-label">Units received</div><div class="stat-value">—</div></div><div class="stat-mark">✓</div></div></div>
     <div id="return-item-notice"></div>
     <section class="card form-card" id="return-item-form-card" hidden></section>
-    <section class="card"><div class="card-header"><div><div class="card-title">Document contents</div><div class="card-subtitle" id="return-item-count">Choose a return document to view its items.</div></div><div class="card-tools"><select class="filter-select document-select" id="return-document-select" aria-label="Select a return document"><option value="">Loading documents…</option></select><button class="btn btn-primary btn-small" id="add-return-item" type="button" data-action="new" disabled><span aria-hidden="true">＋</span> Add item</button></div></div><div class="table-wrap" id="return-items-table"><div class="empty-state"><div class="empty-icon">⇄</div><strong>Select a return document</strong><p>Its associated items will appear here.</p></div></div></section>`;
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Document contents</div>
+            <div class="card-subtitle" id="return-item-count">Choose a return document to view its items.</div>
+        </div>
+        <div class="card-tools">
+          <select class="filter-select document-select" id="return-document-select" aria-label="Select a return document">
+            <option value="">Loading documents…</option>
+          </select>
+          <button class="btn btn-primary btn-small" id="add-return-item" type="button" data-action="new" disabled>
+            <span aria-hidden="true">＋</span> Add item
+          </button>
+        </div>
+      </div>
+      <div class="table-wrap" id="return-items-table">
+        <div class="empty-state">
+          <div class="empty-icon">⇄</div>
+            <strong>Select a return document</strong><p>Its associated items will appear here.</p>
+        </div>
+      </div>
+      <div class="pagination" id="return-items-pagination" aria-label="Returned items pagination"></div>
+    </section>`;
 
   const notice = root.querySelector("#return-item-notice");
   const formCard = root.querySelector("#return-item-form-card");
   const table = root.querySelector("#return-items-table");
   const documentSelect = root.querySelector("#return-document-select");
   const addButton = root.querySelector("#add-return-item");
+  const paginationElement = root.querySelector("#return-items-pagination");
+  let page = 1;
+  let limit = 10;
+  let pagination = { page: 1, limit: 10, total: 0, total_pages: 0 };
   let documents = [];
   let items = [];
   let records = [];
@@ -86,20 +112,34 @@ export function mountReturnItems(root) {
   }
 
   async function loadReturnItems() {
-    if (!selectedDocumentId) {
-      records = [];
-      renderRows();
-      return;
-    }
     table.innerHTML =
-      '<div class="loading-state"><span class="spinner"></span>Loading document items…</div>';
+      '<div class="loading-state"><span class="spinner"></span>Loading return items…</div>';
     try {
-      const payload = await api.get(
-        `/return-items/return-documents/${encodeURIComponent(selectedDocumentId)}`,
-      );
-      // This endpoint returns { data: [] } in the current API; accept a bare array too.
-      const data = Array.isArray(payload) ? payload : responseData(payload);
-      records = Array.isArray(data) ? data : [];
+      const endpoint = selectedDocumentId
+        ? `/return-items/return-documents/${encodeURIComponent(selectedDocumentId)}`
+        : `/return-items?page=${page}&limit=${limit}`;
+
+      const payload = await api.get(endpoint);
+      records = Array.isArray(payload?.data) ? payload.data : [];
+
+      if (!selectedDocumentId) {
+        pagination = payload?.pagination ?? {
+          page,
+          limit,
+          total: records.length,
+          total_pages: records.length ? 1 : 0,
+        };
+        if (page > Math.max(pagination.total_pages, 1)) {
+          page = Math.max(pagination.total_pages, 1);
+          await loadReturnItems();
+          return;
+        }
+        renderPagination();
+        paginationElement.hidden = false;
+      } else {
+        paginationElement.hidden = true;
+      }
+
       clearNotice(notice);
       renderRows();
     } catch (error) {
@@ -150,7 +190,8 @@ export function mountReturnItems(root) {
         if (targetId) {
           await loadReturnItems();
         } else {
-          records = [];
+          page = 1;
+          await loadReturnItems();
         }
       }
       renderRows();
@@ -176,13 +217,15 @@ export function mountReturnItems(root) {
     formCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
+  function renderPagination() {
+    const totalPages = pagination.total_pages;
+    paginationElement.innerHTML = `<label class="pagination-size">Rows per page<select class="filter-select" data-action="page-size" aria-label="Rows per page"><option value="10" ${limit === 10 ? "selected" : ""}>10</option><option value="25" ${limit === 25 ? "selected" : ""}>25</option><option value="50" ${limit === 50 ? "selected" : ""}>50</option><option value="100" ${limit === 100 ? "selected" : ""}>100</option></select></label><span class="pagination-summary">Page ${pagination.total ? page : 0} of ${totalPages}</span><div class="pagination-actions"><button class="btn btn-secondary btn-small" type="button" data-action="previous-page" ${page <= 1 ? "disabled" : ""}>Previous</button><button class="btn btn-secondary btn-small" type="button" data-action="next-page" ${page >= totalPages ? "disabled" : ""}>Next</button></div>`;
+  }
+
   root.addEventListener("change", async (event) => {
     if (event.target === documentSelect) {
+      page = 1;
       selectedDocumentId = documentSelect.value;
-      records = [];
-      formCard.hidden = true;
-      editId = null;
-      clearNotice(notice);
       await loadReturnItems();
     }
   });
@@ -191,7 +234,6 @@ export function mountReturnItems(root) {
     const button = event.target.closest("[data-action]");
     if (!button) return;
     const { action, id } = button.dataset;
-    if (action === "new") openForm();
     if (button === addButton) openForm();
     if (action === "cancel") {
       formCard.hidden = true;
@@ -208,6 +250,14 @@ export function mountReturnItems(root) {
       } catch (error) {
         showNotice(notice, error.message);
       }
+    }
+    if (action === "previous-page" && page > 1) {
+      page -= 1;
+      await loadReturnItems();
+    }
+    if (action === "next-page" && page < pagination.total_pages) {
+      page += 1;
+      await loadReturnItems();
     }
   });
 
@@ -240,6 +290,7 @@ export function mountReturnItems(root) {
       const wasEditing = Boolean(editId);
       formCard.hidden = true;
       editId = null;
+      if (!wasEditing) page = 1;
       await loadReturnItems();
       showNotice(
         notice,
@@ -252,6 +303,14 @@ export function mountReturnItems(root) {
       submit.disabled = false;
       submit.textContent = editId ? "Save quantities" : "Add to document";
       showNotice(notice, error.message);
+    }
+  });
+
+  paginationElement.addEventListener("change", async (event) => {
+    if (event.target.matches('[data-action="page-size"]')) {
+      limit = Number(event.target.value);
+      page = 1;
+      await loadReturnItems();
     }
   });
 

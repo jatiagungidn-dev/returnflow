@@ -4,6 +4,7 @@ import { validate } from "../../middlewares/validate.js";
 import {
   createReturnBulkSchema,
   createReturnItemSchema,
+  getReturnItemSchema,
   updateReturnItemSchema,
 } from "./return-item.schema.js";
 import {
@@ -19,7 +20,7 @@ import { requireRole } from "../../middlewares/auth.js";
 
 const router = Router();
 
-router.get("/", getAllReturnItems);
+router.get("/", validate({ query: getReturnItemSchema }), getAllReturnItems);
 
 router.get(
   "/:id",

@@ -3,13 +3,16 @@ import { returnItemService } from "./return-item.service.js";
 import type {
   CreateReturnBulkInput,
   CreateReturnItemInput,
+  GetReturnItemQuery,
   UpdateReturnItemInput,
 } from "./return-item.schema.js";
 
-export const getAllReturnItems: RequestHandler = async (_req, res) => {
-  const result = await returnItemService.getAllReturnItems();
+export const getAllReturnItems: RequestHandler = async (req, res) => {
+  const query = req.validated?.query as GetReturnItemQuery;
 
-  res.status(200).json({ count: result.length, data: result });
+  const result = await returnItemService.getAllReturnItems(query);
+
+  res.status(200).json(result);
 };
 
 export const getReturnItemById: RequestHandler = async (req, res) => {
