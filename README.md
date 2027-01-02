@@ -17,6 +17,8 @@ ReturnFlow adalah aplikasi pencatatan pengembalian barang yang terdiri dari REST
 - Dokumentasi OpenAPI 3 dan Swagger UI
 - Frontend vanilla tanpa build step
 - Migration PostgreSQL dengan pencatatan `schema_migrations`
+- Validasi kuantitas (`good_qty + damaged_qty <= expected_qty`) dan sinkronisasi otomatis status dokumen (`PENDING`, `MATCHED`, `DISCREPANCY`)
+- Paginasi backend untuk daftar item, dokumen pengembalian, dan barang pengembalian (`page` dan `limit`)
 
 ## Tech Stack
 
@@ -452,11 +454,9 @@ Pastikan `BETTER_AUTH_URL` merupakan origin deployment yang dipercaya dan migrat
 
 ## Batasan Saat Ini
 
-- Belum ada pencocokan `good_qty + damaged_qty` terhadap `expected_qty`
 - Belum ada sinkronisasi stok ketika return diterima atau status berubah
 - Belum ada aturan bisnis status yang otomatis mengubah stok
 - Pencarian dan filter pada frontend bersifat client-side, bukan query API
-- Hanya daftar item yang memiliki paginasi backend
 - Belum ada audit log atau riwayat perubahan
 - Belum ada page dedicated untuk bulk creation di frontend; endpoint bulk tersedia di API
 

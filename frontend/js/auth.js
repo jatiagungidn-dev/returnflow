@@ -43,7 +43,9 @@ toggleBtn.addEventListener("click", () => {
     ? "Create ReturnFlow Account"
     : "Sign In to ReturnFlow";
   submitBtn.textContent = isSignUp ? "Sign Up" : "Sign In";
-  switchText.textContent = isSignUp ? "Sudah punya akun?" : "Belum punya akun?";
+  switchText.textContent = isSignUp
+    ? "Already have an account?"
+    : "Don't have an account?";
   toggleBtn.textContent = isSignUp ? "Sign In" : "Sign Up";
 });
 

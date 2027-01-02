@@ -91,7 +91,7 @@ export const returnItemService = {
   },
 
   async getReturnItemById(id: string) {
-    const result = await returnItemRepository.getReturnItemById(id);
+    const result = await returnItemRepository.getReturnItemById(pool, id);
 
     if (!result) {
       throw new NotFoundError("Return item not found");
@@ -193,7 +193,7 @@ export const returnItemService = {
     try {
       await client.query("BEGIN");
 
-      const data = await returnItemRepository.getReturnItemById(id);
+      const data = await returnItemRepository.getReturnItemById(client, id);
 
       if (!data) {
         throw new NotFoundError("Return item not found");

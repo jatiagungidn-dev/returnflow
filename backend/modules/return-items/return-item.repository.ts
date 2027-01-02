@@ -43,7 +43,7 @@ export const returnItemRepository = {
     return { rows: returnItemResult.rows, total: countResult.rows[0].total };
   },
 
-  async getReturnItemById(id: string) {
+  async getReturnItemById(client: PoolClient | typeof pool = pool, id: string) {
     const result = await pool.query(
       `
         SELECT
